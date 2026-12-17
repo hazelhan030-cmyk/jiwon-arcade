@@ -54,6 +54,8 @@ form.ask label{font-size:27px;word-break:keep-all}
 @keyframes ouch{10%,50%,90%{translate:-6px 0;rotate:-9deg}30%,70%{translate:6px 0;rotate:9deg}}
 .lash{position:absolute;inset:-15%;width:130%!important;height:130%!important;pointer-events:none;animation:lash .7s forwards!important}
 @keyframes lash{0%{opacity:0;stroke-dashoffset:300}20%{opacity:1}55%{stroke-dashoffset:0;opacity:1}100%{opacity:0;stroke-dashoffset:0}}
+.pop{position:fixed;z-index:9;pointer-events:none;border:0;padding:0;margin:0;background:none;overflow:visible;inset:auto;animation:pop var(--t) ease-out forwards}
+@keyframes pop{0%{opacity:0;transform:translate(-50%,-50%) scale(.2)}25%{opacity:1}100%{opacity:0;transform:translate(calc(-50% + var(--x)),calc(-50% + var(--y))) scale(1.25) rotate(var(--r))}}
 .roots{position:relative;margin-top:-6%;padding:64px 18px calc(50px + env(safe-area-inset-bottom));color:#f3e4d2;min-height:300px;isolation:isolate}
 .roots::before{content:"";position:absolute;inset:0;z-index:-2;background:#4a3128;border-radius:48% 52% 0 0/34px 42px 0 0;filter:url(#wobble)}
 .roots::after{content:"";position:absolute;inset:30px 0 0;z-index:-1;opacity:.22;background:repeating-linear-gradient(-38deg,transparent 0 7px,#1d100c 7px 10px,transparent 10px 19px,#8a5a43 19px 21px)}
@@ -134,7 +136,7 @@ dialog::backdrop{background:#3a2a2066}
 
 <section class="screen" id="s-forest">
   <div class="top"><span></span><button class="link" id="logout">로그아웃</button></div>
-  <div class="title">🌲 쏘맥 다짐 숲 🌲</div>
+  <div class="title">🌲 쏘맥마을 다짐나무 🌲</div>
   <p class="hint">나무를 누르면 구경하고 응원할 수 있어요</p>
   <div id="forest"></div>
 </section>
@@ -375,6 +377,19 @@ function whipFx(slot) {
   }
   navigator.vibrate?.(120);
 }
+function heartFx(btn) {
+  const b = btn.getBoundingClientRect(), host = $('#view').open ? $('#view') : document.body;
+  const o = host === document.body ? {left: 0, top: 0} : host.getBoundingClientRect();
+  for (let i = 0; i < 9; i++) {
+    const h = document.createElement('span');
+    h.className = 'pop'; h.textContent = ['💗','💕','💖'][i % 3];
+    h.setAttribute('popover', 'manual');
+    h.style.cssText = `left:${b.left + b.width * (.15 + Math.random() * .7)}px;top:${b.top + 10}px;font-size:${20 + Math.random() * 18}px;--x:${Math.random() * 160 - 80}px;--y:${-90 - Math.random() * 150}px;--r:${Math.random() * 60 - 30}deg;--t:${.8 + Math.random() * .6}s`;
+    host.append(h);
+    try { h.showPopover(); } catch {}
+    setTimeout(() => h.remove(), 1500);
+  }
+}
 let queue = Promise.resolve();
 $('#vReact').onclick = e => {
   const b = e.target.closest('[data-kind]'); if (!b) return;
@@ -383,7 +398,7 @@ $('#vReact').onclick = e => {
     try {
       await Store.react(me, t, s, kind);
       toast(TOAST[kind]);
-      if (kind === 'whip') whipFx(s);
+      if (kind === 'whip') whipFx(s); else heartFx(b);
     } catch (x) { x.code === 'limit' ? toast(LIMIT[kind]) : oops(x); }
   });
 };
