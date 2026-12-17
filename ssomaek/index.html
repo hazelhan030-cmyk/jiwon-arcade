@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>2027년 쏘맥 다짐!</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/gaegu@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/gaegu@5/700.css">
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="../firebase-config.js"></script>
+<script src="store.js"></script>
+<style>
+:root{--ink:#4a3b32;--paper:#fdf8ea;--pink:#f48fb1;--green:#6fae5b}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+body{font-family:Gaegu,cursive;color:var(--ink);font-size:21px;min-height:100dvh;background-color:var(--paper);
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .55 0 0 0 0 .45 0 0 0 0 .3 0 0 0 .13 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+.screen{display:none;max-width:480px;margin:0 auto;min-height:100dvh}
+.screen.on{display:block}
+.center.on{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:28px;gap:26px}
+h1{font-size:40px;line-height:1.2}
+.lead{font-size:28px;line-height:1.5;word-break:keep-all}
+.fade{animation:fade 1.8s ease both}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.box{position:relative;isolation:isolate}
+.box::before{content:"";position:absolute;inset:0;z-index:-1;border:3.5px solid var(--ink);border-radius:22px 16px 25px 14px/15px 24px 14px 23px;background:var(--fill,#fffdf6);filter:url(#wobble)}
+button,input,textarea{font:inherit;color:inherit}
+.btn{border:0;background:none;padding:10px 26px;font-weight:700;font-size:24px;cursor:pointer;--fill:#ffd0de}
+.btn:active{transform:scale(.96) rotate(-1deg)}
+.btn:disabled{opacity:.45;cursor:default}
+.btn.plain{--fill:#fffdf6}
+.btn.sm{font-size:19px;padding:6px 14px}
+.link{border:0;background:none;text-decoration:underline;cursor:pointer;font-size:19px;padding:6px}
+form.ask{display:flex;flex-direction:column;align-items:center;gap:18px;width:100%}
+form.ask label{font-size:27px;word-break:keep-all}
+.line{width:min(280px,100%);border:0;border-bottom:4px solid var(--ink);border-radius:40% 60% 8px 6px/4px 6px;background:transparent;text-align:center;font-size:32px;padding:6px;outline:none}
+.line.pin{letter-spacing:18px;-webkit-text-security:disc}
+.err{color:#c2405f;font-size:20px;min-height:1.3em;word-break:keep-all}
+.top{display:flex;justify-content:space-between;align-items:center;padding:12px 14px 0}
+.title{text-align:center;font-size:33px;font-weight:700;padding:6px 12px 0}
+.hint{text-align:center;font-size:19px;opacity:.75;padding:0 16px}
+.treewrap{position:relative;width:100%;aspect-ratio:400/450}
+.treewrap>svg{position:absolute;inset:0;width:100%;height:100%}
+.slot{position:absolute;width:19%;aspect-ratio:1;transform:translate(-50%,-50%);border:0;background:none;cursor:pointer;padding:0;border-radius:50%}
+.slot svg{width:100%;height:100%;display:block;overflow:visible}
+.slot.empty{border:3px dashed #fffdf6;background:#ffffff38;color:#fffdf6;font-size:34px;animation:breathe 2.6s ease-in-out infinite}
+.slot.blank{border:3px dashed #ffffff55;cursor:default}
+.slot.full svg{animation:sway 4s ease-in-out infinite;transform-origin:50% 0}
+.slot .cnt{position:absolute;left:50%;top:92%;transform:translateX(-50%);white-space:nowrap;font-size:14px;font-weight:700;background:#fffdf6e6;border-radius:12px;padding:0 6px}
+@keyframes breathe{50%{transform:translate(-50%,-50%) scale(1.08)}}
+@keyframes sway{25%{rotate:4deg}75%{rotate:-4deg}}
+.slot.ouch{animation:ouch .7s}
+@keyframes ouch{10%,50%,90%{translate:-6px 0;rotate:-9deg}30%,70%{translate:6px 0;rotate:9deg}}
+.lash{position:absolute;inset:-15%;width:130%!important;height:130%!important;pointer-events:none;animation:lash .7s forwards!important}
+@keyframes lash{0%{opacity:0;stroke-dashoffset:300}20%{opacity:1}55%{stroke-dashoffset:0;opacity:1}100%{opacity:0;stroke-dashoffset:0}}
+.roots{position:relative;margin-top:-6%;padding:64px 18px calc(50px + env(safe-area-inset-bottom));color:#f3e4d2;min-height:300px;isolation:isolate}
+.roots::before{content:"";position:absolute;inset:0;z-index:-2;background:#4a3128;border-radius:48% 52% 0 0/34px 42px 0 0;filter:url(#wobble)}
+.roots::after{content:"";position:absolute;inset:30px 0 0;z-index:-1;opacity:.22;background:repeating-linear-gradient(-38deg,transparent 0 7px,#1d100c 7px 10px,transparent 10px 19px,#8a5a43 19px 21px)}
+.roots h2{text-align:center;font-size:29px;margin-bottom:14px}
+.cform{display:flex;gap:8px;align-items:stretch}
+.cform textarea{flex:1;min-width:0;resize:none;height:62px;border:3px solid #cda88c;border-radius:16px 10px 18px 9px/10px 17px 9px 16px;background:#2f1d17;color:#f3e4d2;padding:8px 12px;font-size:20px;outline:none}
+.cform .btn{color:var(--ink);padding:6px 16px;font-size:21px}
+#comments{list-style:none;padding:16px 0 0;display:flex;flex-direction:column;gap:11px}
+#comments li{background:#2f1d17b8;border:2.5px solid #8a6450;border-radius:15px 9px 17px 10px/9px 16px 10px 15px;padding:8px 12px;font-size:20px;overflow-wrap:anywhere;white-space:pre-wrap}
+#comments li b{color:#ffb6cb}
+#comments li i{font-style:normal;color:#cda88c}
+#comments .del{border:0;background:none;color:#cda88c;text-decoration:underline;font-size:16px;cursor:pointer;margin-left:6px}
+.none{text-align:center;opacity:.7;padding:14px}
+#forest{display:grid;grid-template-columns:1fr 1fr;gap:18px 12px;padding:20px 14px 40px}
+.mini{border:0;background:none;cursor:pointer;padding:0 0 6px;text-align:center;font-size:23px;font-weight:700}
+.mini .treewrap{pointer-events:none}
+.mini .slot.full{width:21%}
+.mini.me{--fill:#fff1b8}
+dialog{border:0;background:none;padding:6px;width:min(400px,94vw);color:var(--ink);overflow:visible;margin:auto}
+dialog::backdrop{background:#3a2a2066}
+.sheet{padding:20px 18px;display:flex;flex-direction:column;gap:14px;text-align:center}
+.sheet h3{font-size:27px}
+.icons{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.icons button{border:3px solid transparent;border-radius:20px;background:none;padding:4px 2px;cursor:pointer;font-size:17px}
+.icons button svg{width:72%;display:block;margin:0 auto}
+.icons button.sel{border-color:var(--pink);background:#ffe3ec}
+.sheet textarea{width:100%;height:92px;resize:none;border:3px solid var(--ink);border-radius:16px 10px 18px 9px/10px 17px 9px 16px;background:#fffef9;padding:10px;font-size:22px;outline:none}
+.count{text-align:right;font-size:17px;margin-top:-10px;opacity:.7}
+.row{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
+.bigicon{width:120px;margin:0 auto}
+.wtext{font-size:27px;line-height:1.4;overflow-wrap:anywhere}
+#toast{position:fixed;left:50%;bottom:7%;transform:translateX(-50%);background:#3b2a22b8;color:#fff;border-radius:26px 18px 28px 16px;padding:13px 22px;font-size:23px;text-align:center;width:max-content;max-width:88vw;pointer-events:none;opacity:0;transition:opacity .35s;border:0;margin:0;inset:auto auto 7% 50%;overflow:visible}
+#toast.on{opacity:1}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <filter id="wobble" x="-5%" y="-5%" width="110%" height="110%">
+    <feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="2" seed="4"/>
+    <feDisplacementMap in="SourceGraphic" scale="6"/>
+  </filter>
+  <filter id="crayon" x="-10%" y="-10%" width="120%" height="120%">
+    <feTurbulence type="fractalNoise" baseFrequency=".06" numOctaves="2" seed="7" result="w"/>
+    <feDisplacementMap in="SourceGraphic" in2="w" scale="4" result="d"/>
+    <feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="3" result="g"/>
+    <feColorMatrix in="g" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -2.6 2.35" result="m"/>
+    <feComposite in="d" in2="m" operator="in"/>
+  </filter>
+</svg>
+
+<section class="screen center on" id="s-loading"><p class="lead">크레파스 꺼내는 중…</p></section>
+
+<section class="screen center" id="s-intro">
+  <h1 class="fade">2027년 쏘맥 다짐!</h1>
+  <p class="lead fade" style="animation-delay:.9s">2027년을 들어가며<br>새해 다짐을 하고<br>응원을 해보아요</p>
+  <form class="ask fade" style="animation-delay:2.8s" id="f-name">
+    <label for="name">먼저 이름을 입력해주세요</label>
+    <input class="line" id="name" maxlength="12" autocomplete="off">
+    <div class="err"></div>
+    <button class="btn box">다음</button>
+  </form>
+</section>
+
+<section class="screen center" id="s-pin">
+  <form class="ask fade" id="f-pin">
+    <label for="pin" id="pinLabel"></label>
+    <input class="line pin" id="pin" inputmode="numeric" maxlength="4" autocomplete="off">
+    <div class="err"></div>
+    <button class="btn box" id="pinBtn"></button>
+    <button class="link" type="button" id="pinBack">← 이름 다시 입력</button>
+  </form>
+</section>
+
+<section class="screen center" id="s-welcome">
+  <p class="lead fade"><b id="wName"></b>님,<br>이제 2027년 다짐을 적어볼까요.<br>다짐은 최대 7가지 등록 가능해요</p>
+  <button class="btn box fade" style="animation-delay:1s" id="decide">결심했어!</button>
+</section>
+
+<section class="screen" id="s-forest">
+  <div class="top"><span></span><button class="link" id="logout">로그아웃</button></div>
+  <div class="title">🌲 쏘맥 다짐 숲 🌲</div>
+  <p class="hint">나무를 누르면 구경하고 응원할 수 있어요</p>
+  <div id="forest"></div>
+</section>
+
+<section class="screen" id="s-tree">
+  <div class="top"><button class="btn plain sm box" id="toForest">← 숲으로</button></div>
+  <div class="title" id="treeTitle"></div>
+  <p class="hint" id="treeHint"></p>
+  <div class="treewrap" id="tree"></div>
+  <div class="roots">
+    <h2>뿌리 - 어둠의 응원댓글</h2>
+    <form class="cform" id="f-comment">
+      <textarea id="ctext" maxlength="200" placeholder="땅 밑에 한마디…"></textarea>
+      <button class="btn box">남기기</button>
+    </form>
+    <ul id="comments"></ul>
+  </div>
+</section>
+
+<dialog id="edit"><form class="sheet box" id="f-wish">
+  <h3>어떤 다짐인가요?</h3>
+  <div class="icons" id="icons"></div>
+  <textarea id="wtext" maxlength="50" placeholder="다짐을 적어주세요"></textarea>
+  <div class="count"><span id="wcount">0</span>/50</div>
+  <div class="row"><button class="btn plain box" type="button" data-close>닫기</button><button class="btn box" id="wsave">등록하기</button></div>
+</form></dialog>
+
+<dialog id="view"><div class="sheet box">
+  <div class="bigicon" id="vIcon"></div>
+  <p class="wtext" id="vText"></p>
+  <div class="row" id="vReact">
+    <button class="btn box" data-kind="heart">💗 <span></span></button>
+    <button class="btn box" data-kind="whip" style="--fill:#e3d4f5">➰ 채찍 <span></span></button>
+  </div>
+  <p id="vCounts"></p>
+  <div class="row" id="vMine"><button class="btn plain sm box" id="vEdit">수정</button><button class="btn plain sm box" id="vDel">삭제</button></div>
+  <div class="row"><button class="link" type="button" data-close>닫기</button></div>
+</div></dialog>
+
+<div id="toast" popover="manual"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const wrap = inner => `<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><g filter="url(#crayon)" stroke="#4a3b32" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">${inner}</g></svg>`;
+const sheep = (wool, face) => wrap(`
+  <path d="M36 70v17M46 73v17M58 73v17M68 70v17" stroke-width="6"/>
+  <path d="M24 58c-13-2-14-20 0-23-3-15 16-22 25-11 9-13 30-8 29 7 15 0 18 21 4 26 2 15-18 21-28 11-9 11-29 7-30-10z" fill="${wool}"/>
+  <ellipse cx="33" cy="51" rx="19" ry="17" fill="${face}"/>
+  <path d="M15 44c-10-1-12 10-2 11M51 44c10-1 12 10 2 11" fill="${face}"/>
+  <path d="M26 48v2M41 48v2" stroke-width="5"/><path d="M29 58q4 5 9 0" fill="none"/>`);
+const ICONS = {
+  pinksheep: ['연핑크 양', sheep('#f9bdd0', '#fff0e6')],
+  whitesheep: ['흰색 양', sheep('#ffffff', '#f3dccb')],
+  peach: ['복숭아', wrap(`<path d="M50 29C20 8 4 45 22 69c9 13 20 20 28 21 8-1 19-8 28-21C96 45 80 8 50 29z" fill="#ffab91"/><path d="M50 31c-9 15-8 34 0 49" fill="none"/><path d="M50 27C50 6 73 3 82 12 74 29 61 31 50 27z" fill="#83bd6a"/><path d="M27 55h8M66 56h8" stroke="#f06292" stroke-width="7" opacity=".55"/>`)],
+  apple: ['사과', wrap(`<path d="M50 32C22 14 8 42 19 68c9 22 22 24 31 18 9 6 22 4 31-18 11-26-3-54-31-36z" fill="#e53935"/><path d="M50 31q-2-14 5-22" fill="none" stroke-width="5"/><path d="M54 19C60 4 80 5 84 15 73 28 61 27 54 19z" fill="#6fae5b"/><path d="M31 46q-7 8-3 19" fill="none" stroke="#fff" stroke-width="6"/>`)],
+  santa: ['산타 모자', wrap(`<path d="M20 72C24 30 50 8 72 20c13 8 15 25 14 37-9-13-15-17-20-14l12 29z" fill="#e53935"/><rect x="10" y="66" width="76" height="21" rx="10" fill="#fff"/><circle cx="86" cy="61" r="13" fill="#fff"/>`)],
+  star: ['별똥별', wrap(`<path d="M8 12q24 12 38 30" fill="none" stroke="#81d4fa" stroke-width="7"/><path d="M5 37q20 6 33 18" fill="none" stroke="#f48fb1" stroke-width="7"/><path d="M33 5q19 12 28 27" fill="none" stroke="#b39ddb" stroke-width="7"/><path d="M66 30l8 19 21 2-16 14 5 21-18-11-18 11 5-21-16-14 21-2z" fill="#ffd54f"/><path d="M61 59v2M71 59v2" stroke-width="5"/>`)],
+};
+const SLOTS = [[50,13],[27,25],[73,25],[17,47],[50,37],[83,47],[50,60]];
+const TREE = `<svg viewBox="0 0 400 450" xmlns="http://www.w3.org/2000/svg"><g filter="url(#crayon)" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M178 290q6 70-16 134-40 6-70 24M222 290q-6 70 16 134 40 6 70 24M194 410q-4 22 6 38" fill="none" stroke="#7b5141" stroke-width="13"/>
+  <path d="M172 270h56q-8 90 18 156h-92q26-66 18-156z" fill="#a9755a" stroke="#4a3b32" stroke-width="5"/>
+  <path d="M188 320q-6 40-12 78M210 312q4 44 12 82" fill="none" stroke="#7b5141" stroke-width="5"/>
+  <path d="M95 338C20 352-6 270 34 232-14 186 16 112 80 112 80 22 170-10 222 30c62-36 138 4 118 82 66 6 78 98 30 122 40 54-10 122-78 102-40 36-100 38-133 8-21 14-45 12-64-6z" fill="#86bf6b" stroke="#4a3b32" stroke-width="6"/>
+  <path d="M70 180q24 24 48 0M280 160q24 24 48 0M130 90q24 22 46 0M250 90q20 20 40 0M120 270q24 22 48 0M260 285q22 20 44 0" fill="none" stroke="#5f9a49" stroke-width="7"/>
+  </g></svg>`;
+const LASH = `<svg class="lash" viewBox="0 0 100 100"><path d="M5 12C45 0 95 30 60 48S0 72 95 92" fill="none" stroke="#7e57c2" stroke-width="7" stroke-linecap="round" stroke-dasharray="300" filter="url(#crayon)"/></svg>`;
+const TOAST = { heart: '마음으로 응원했어요', whip: '좀 더 열심히 하라고 채찍질 했어요' };
+const LIMIT = { heart: '오늘 이 사람에게 줄 수 있는 하트 20개를 다 썼어요', whip: '오늘 이 사람에게 할 수 있는 채찍 20번을 다 썼어요' };
+
+let me = null, name = '', isNew = false, busy = false, trees = null, treeId = null, wishes = [], comments = [];
+let unTrees = null, unWishes = null, unComments = null, miniSubs = {}, miniData = {};
+let editing = null, viewing = null, pickIcon = null, justSignedUp = false;
+
+function show(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === 's-' + id));
+  scrollTo(0, 0);
+}
+let toastT;
+function toast(msg) {
+  const t = $('#toast');
+  try { t.hidePopover(); t.showPopover(); } catch {}   // 팝업 창 위에 뜨도록
+  t.textContent = msg; t.classList.add('on');
+  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 1700);
+}
+const oops = e => { console.error(e); toast('앗, 저장/불러오기에 실패했어요. 잠시 후 다시 해주세요'); };
+const nameOf = id => (trees || []).find(t => t.id === id)?.name || '';
+
+$('#f-name').onsubmit = async e => {
+  e.preventDefault();
+  const err = e.target.querySelector('.err'); err.textContent = '';
+  name = $('#name').value.trim().normalize('NFC');
+  if (!name) return void (err.textContent = '이름을 적어주세요');
+  if (name.length > 12) return void (err.textContent = '이름은 12자까지예요');
+  try { isNew = !(await Store.exists(name)); }
+  catch (x) { console.error(x); return void (err.textContent = '연결에 실패했어요. 잠시 후 다시 해주세요'); }
+  $('#pinLabel').textContent = isNew ? '나중에 로그인할 때 쓸 비밀번호 4자리를 정해주세요' : `${name}님, 다시 왔군요! 비밀번호 4자리를 입력해주세요`;
+  $('#pinBtn').textContent = isNew ? '이걸로 할래요' : '들어가기';
+  $('#pin').value = ''; $('#f-pin .err').textContent = '';
+  show('pin'); $('#pin').focus();
+};
+$('#pinBack').onclick = () => show('intro');
+$('#f-pin').onsubmit = async e => {
+  e.preventDefault();
+  if (busy) return;
+  const err = e.target.querySelector('.err'), pin = $('#pin').value;
+  if (!/^\d{4}$/.test(pin)) return void (err.textContent = '숫자 4자리로 적어주세요');
+  busy = true; err.textContent = ''; justSignedUp = isNew;
+  try {
+    const id = isNew ? await Store.signup(name, pin) : await Store.login(name, pin);
+    enter(id);
+  } catch (x) {
+    justSignedUp = false; console.error(x);
+    err.textContent = x.code === 'badlogin' ? '비밀번호가 달라요. 처음 온 거라면 다른 이름을 써주세요 (잊었다면 지원에게 문의!)'
+      : x.code === 'many' ? '너무 여러 번 틀렸어요. 조금 있다 다시 해주세요' : '연결에 실패했어요. 잠시 후 다시 해주세요';
+  }
+  busy = false;
+};
+$('#decide').onclick = () => openTree(me);
+$('#logout').onclick = () => Store.logout();
+$('#toForest').onclick = () => { closeTree(); show('forest'); renderForest(); };
+
+function enter(id) {
+  if (me === id) return;
+  me = id;
+  unTrees = Store.watchTrees(list => { trees = list; renderForest(); renderTree(); }, oops);
+  if (justSignedUp) { $('#wName').textContent = name; show('welcome'); }
+  else show('forest');
+}
+function leave() {
+  me = null; justSignedUp = false; trees = null; closeTree();
+  unTrees?.(); unTrees = null;
+  Object.values(miniSubs).forEach(f => f()); miniSubs = {}; miniData = {};
+  $('#name').value = ''; show('intro');
+}
+
+function treeHTML(list, mode) {
+  return TREE + SLOTS.map(([x, y], i) => {
+    const w = list.find(w => w.slot === String(i)), pos = `style="left:${x}%;top:${y}%"`;
+    if (w) return `<${mode === 'mini' ? 'span' : 'button'} class="slot full" data-slot="${i}" ${pos}>${(ICONS[w.icon] || ICONS.apple)[1]}${mode === 'mini' ? '' : `<span class="cnt">💗${+w.heart} ➰${+w.whip}</span>`}</${mode === 'mini' ? 'span' : 'button'}>`;
+    if (mode === 'mine') return `<button class="slot empty" data-slot="${i}" ${pos} aria-label="다짐 추가">+</button>`;
+    return mode === 'mini' ? '' : `<span class="slot blank" ${pos}></span>`;
+  }).join('');
+}
+
+function renderForest() {
+  if (!trees) return;
+  for (const t of trees) if (!miniSubs[t.id])
+  { miniSubs[t.id] = () => {}; miniSubs[t.id] = Store.watchWishes(t.id, l => { miniData[t.id] = l; renderForest(); }, oops); }
+  const sorted = [...trees].sort((a, b) => (b.id === me) - (a.id === me) || a.name.localeCompare(b.name, 'ko'));
+  const f = $('#forest'); f.textContent = '';
+  for (const t of sorted) {
+    const b = document.createElement('button');
+    b.className = 'mini box' + (t.id === me ? ' me' : '');
+    b.innerHTML = `<div class="treewrap">${treeHTML(miniData[t.id] || [], 'mini')}</div><span></span>`;
+    b.lastElementChild.textContent = t.id === me ? `${t.name} (나)` : t.name;
+    b.onclick = () => openTree(t.id);
+    f.append(b);
+  }
+}
+
+function openTree(id) {
+  closeTree(); treeId = id; wishes = []; comments = [];
+  unWishes = Store.watchWishes(id, l => { wishes = l; renderTree(); }, oops);
+  unComments = Store.watchComments(id, l => { comments = l; renderComments(); }, oops);
+  show('tree'); renderTree(); renderComments();
+}
+function closeTree() {
+  unWishes?.(); unComments?.(); unWishes = unComments = null; treeId = null;
+  document.querySelectorAll('dialog[open]').forEach(d => d.close());
+}
+let treeKey = '';
+function renderTree() {
+  if (!treeId) return;
+  const mine = treeId === me;
+  $('#treeTitle').textContent = `'${nameOf(treeId) || (mine ? name : '')}'의 다짐 나무`;
+  $('#treeHint').textContent = mine ? `빈 곳을 눌러 다짐을 달아보세요 (${wishes.length}/7)` : wishes.length ? '열매를 눌러 응원해주세요' : '아직 달린 다짐이 없어요';
+  const key = treeId + JSON.stringify(wishes.map(w => [w.slot, w.icon]).sort());
+  if (key !== treeKey || !$('#tree').children.length) { treeKey = key; $('#tree').innerHTML = treeHTML(wishes, mine ? 'mine' : 'other'); }
+  else for (const w of wishes) {   // 숫자만 바뀌면 흔들리는 효과가 안 끊기게 숫자만 교체
+    const c = $(`#tree [data-slot="${w.slot}"] .cnt`); if (c) c.textContent = `💗${w.heart} ➰${w.whip}`;
+  }
+  if ($('#view').open) renderView();
+}
+$('#tree').onclick = e => {
+  const b = e.target.closest('button.slot'); if (!b) return;
+  const w = wishes.find(w => w.slot === b.dataset.slot);
+  if (w) { viewing = w.slot; renderView(); $('#view').showModal(); }
+  else if (treeId === me) openEdit(b.dataset.slot, null);
+};
+
+function openEdit(slot, w) {
+  editing = { slot, isNew: !w }; pickIcon = w?.icon || null;
+  $('#wtext').value = w?.text || '';
+  $('#wsave').textContent = w ? '수정하기' : '등록하기';
+  renderIcons(); $('#edit').showModal();
+}
+function renderIcons() {
+  $('#icons').innerHTML = Object.entries(ICONS).map(([k, [label, svg]]) => `<button type="button" data-icon="${k}" class="${k === pickIcon ? 'sel' : ''}">${svg}${label}</button>`).join('');
+  syncSave();
+}
+function syncSave() {
+  $('#wcount').textContent = $('#wtext').value.length;
+  $('#wsave').disabled = !pickIcon || !$('#wtext').value.trim();
+}
+$('#icons').onclick = e => { const b = e.target.closest('[data-icon]'); if (b) { pickIcon = b.dataset.icon; renderIcons(); } };
+$('#wtext').oninput = syncSave;
+$('#f-wish').onsubmit = async e => {
+  e.preventDefault();
+  const text = $('#wtext').value.trim();
+  if (!pickIcon || !text || busy) return;
+  busy = true;
+  try { await Store.saveWish(me, editing.slot, pickIcon, text, editing.isNew); $('#edit').close(); }
+  catch (x) { oops(x); }
+  busy = false;
+};
+document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => b.closest('dialog').close());
+
+function renderView() {
+  const w = wishes.find(w => w.slot === viewing);
+  if (!w) return $('#view').close();
+  const mine = treeId === me;
+  if ($('#vIcon').dataset.icon !== w.icon) { $('#vIcon').dataset.icon = w.icon; $('#vIcon').innerHTML = (ICONS[w.icon] || ICONS.apple)[1]; }
+  $('#vText').textContent = w.text;
+  $('#vReact').style.display = mine ? 'none' : '';
+  $('#vMine').style.display = mine ? '' : 'none';
+  $('#vCounts').textContent = mine ? `받은 하트 ${w.heart}개 · 받은 채찍 ${w.whip}번` : '';
+  for (const k of ['heart', 'whip']) $(`#vReact [data-kind=${k}] span`).textContent = w[k];
+}
+function whipFx(slot) {
+  for (const el of [$(`#tree [data-slot="${slot}"]`), $('#vIcon')]) {
+    if (!el) continue;
+    el.querySelector('.lash')?.remove();
+    el.classList.remove('ouch'); void el.offsetWidth; el.classList.add('ouch');
+    if (el.id === 'vIcon') { el.style.position = 'relative'; el.insertAdjacentHTML('beforeend', LASH); }
+    el.style.animation = 'ouch .7s';
+    clearTimeout(el._t); el._t = setTimeout(() => { el.classList.remove('ouch'); el.style.animation = ''; el.querySelector('.lash')?.remove(); }, 750);
+  }
+  navigator.vibrate?.(120);
+}
+let queue = Promise.resolve();
+$('#vReact').onclick = e => {
+  const b = e.target.closest('[data-kind]'); if (!b) return;
+  const kind = b.dataset.kind, t = treeId, s = viewing;
+  queue = queue.then(async () => {   // 연타해도 한 번씩 차례로 저장
+    try {
+      await Store.react(me, t, s, kind);
+      toast(TOAST[kind]);
+      if (kind === 'whip') whipFx(s);
+    } catch (x) { x.code === 'limit' ? toast(LIMIT[kind]) : oops(x); }
+  });
+};
+$('#vEdit').onclick = () => { const w = wishes.find(w => w.slot === viewing); $('#view').close(); openEdit(w.slot, w); };
+$('#vDel').onclick = async () => {
+  if (!confirm('이 다짐을 삭제할까요? 받은 응원도 같이 사라져요')) return;
+  try { await Store.deleteWish(me, viewing); $('#view').close(); } catch (x) { oops(x); }
+};
+
+function renderComments() {
+  const ul = $('#comments'); ul.textContent = '';
+  if (!comments.length) { ul.innerHTML = '<p class="none">아직 땅 밑이 조용해요…</p>'; return; }
+  for (const c of comments) {
+    const li = document.createElement('li'), b = document.createElement('b'), i = document.createElement('i');
+    const d = c.at?.toDate ? c.at.toDate() : new Date(c.at || Date.now());
+    b.textContent = `[${c.name}]`;
+    i.textContent = ` - [${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}] - `;
+    li.append(b, i, `[${c.text}]`);
+    if (c.by === me || treeId === me) {
+      const x = document.createElement('button'); x.className = 'del'; x.textContent = '삭제';
+      x.onclick = () => confirm('이 댓글을 삭제할까요?') && Store.deleteComment(treeId, c.id).catch(oops);
+      li.append(x);
+    }
+    ul.append(li);
+  }
+}
+$('#f-comment').onsubmit = async e => {
+  e.preventDefault();
+  const text = $('#ctext').value.trim();
+  if (!text || busy) return;
+  busy = true;
+  try { await Store.addComment(treeId, me, nameOf(me) || name, text); $('#ctext').value = ''; }
+  catch (x) { oops(x); }
+  busy = false;
+};
+
+Store.onUser(id => {
+  if (id) { if (!busy) enter(id); }
+  else if (me || $('#s-loading').classList.contains('on')) leave();
+});
+</script>
+</body>
+</html>

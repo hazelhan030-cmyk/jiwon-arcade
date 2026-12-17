@@ -1,10 +1,90 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    // ── 지원 오락실 ──
     match /accounts/{id} {
       allow read: if true;
       allow write: if request.auth != null
                    && request.auth.token.email == id + '@jiwon-arcade.app';
+    }
+
+    // ── 2027년 쏘맥 다짐! ──
+    function ssUser() {
+      return request.auth != null
+             && request.auth.token.email.matches('.*@ssomaek[.]jiwon-arcade[.]app');
+    }
+    function ssIs(id) {
+      return request.auth != null
+             && request.auth.token.email == id + '@ssomaek.jiwon-arcade.app';
+    }
+    function ssMe() {
+      return request.auth.token.email.split('@')[0];
+    }
+
+    match /ss_trees/{id} {
+      allow get: if true;
+      allow list: if ssUser();
+      allow create: if ssIs(id)
+                    && request.resource.data.keys().hasOnly(['name', 'createdAt'])
+                    && request.resource.data.name is string
+                    && request.resource.data.name.size() >= 1
+                    && request.resource.data.name.size() <= 12
+                    && hashing.sha256(request.resource.data.name).toHexString().lower()[0:32] == id;
+
+      match /wishes/{slot} {
+        allow read: if ssUser();
+        allow create: if ssIs(id) && slot.matches('[0-6]')
+                      && request.resource.data.keys().hasOnly(['icon', 'text', 'heart', 'whip'])
+                      && request.resource.data.text is string
+                      && request.resource.data.text.size() >= 1
+                      && request.resource.data.text.size() <= 50
+                      && request.resource.data.heart == 0
+                      && request.resource.data.whip == 0;
+        allow delete: if ssIs(id);
+        allow update: if (ssIs(id)
+                          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['icon', 'text'])
+                          && request.resource.data.text is string
+                          && request.resource.data.text.size() >= 1
+                          && request.resource.data.text.size() <= 50)
+                      || (ssUser() && !ssIs(id) && ssReact('heart'))
+                      || (ssUser() && !ssIs(id) && ssReact('whip'));
+
+        function ssReact(kind) {
+          let q = /databases/$(database)/documents/ss_quota/$(ssMe() + '_' + id);
+          let after = getAfter(q).data;
+          return request.resource.data.diff(resource.data).affectedKeys().hasOnly([kind])
+                 && request.resource.data[kind] == resource.data[kind] + 1
+                 && after.last == slot
+                 && after.n == (exists(q) ? get(q).data.n : 0) + 1
+                 && after[kind] == (exists(q) && get(q).data.day == after.day ? get(q).data[kind] : 0) + 1;
+        }
+      }
+
+      match /comments/{cid} {
+        allow read: if ssUser();
+        allow create: if ssUser()
+                      && request.resource.data.keys().hasOnly(['by', 'name', 'text', 'at'])
+                      && request.resource.data.by == ssMe()
+                      && request.resource.data.name == get(/databases/$(database)/documents/ss_trees/$(ssMe())).data.name
+                      && request.resource.data.text is string
+                      && request.resource.data.text.size() >= 1
+                      && request.resource.data.text.size() <= 200
+                      && request.resource.data.at == request.time;
+        allow delete: if ssIs(id) || (ssUser() && resource.data.by == ssMe());
+      }
+    }
+
+    match /ss_quota/{qid} {
+      allow read: if ssUser() && qid.matches(ssMe() + '_.*');
+      allow get: if ssUser() && qid.matches(ssMe() + '_.*');
+      allow create, update: if ssUser() && qid.matches(ssMe() + '_.*')
+        && request.resource.data.keys().hasOnly(['day', 'heart', 'whip', 'last', 'n'])
+        && request.resource.data.day == int((request.time.toMillis() + 32400000) / 86400000)
+        && request.resource.data.heart >= 0 && request.resource.data.heart <= 20
+        && request.resource.data.whip >= 0 && request.resource.data.whip <= 20
+        && (resource == null || resource.data.day != request.resource.data.day
+            || (request.resource.data.heart >= resource.data.heart
+                && request.resource.data.whip >= resource.data.whip));
     }
   }
 }
