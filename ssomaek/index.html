@@ -62,6 +62,13 @@ form.ask label{font-size:27px;word-break:keep-all}
 .worm.got svg{animation:got .5s forwards}
 @keyframes worm{0%,100%{transform:translateY(100%)}22%,78%{transform:translateY(0)}40%{transform:translateY(0) rotate(9deg)}58%{transform:translateY(0) rotate(-9deg)}}
 @keyframes got{to{transform:translateY(-40px) scale(1.4) rotate(30deg);opacity:0}}
+#s-tree{touch-action:pan-y}
+#s-tree.on{overflow-x:clip}
+.from-right{animation:fromR .32s ease both}
+.from-left{animation:fromL .32s ease both}
+@keyframes fromR{from{opacity:0;translate:70px 0}}
+@keyframes fromL{from{opacity:0;translate:-70px 0}}
+.nav{display:flex;justify-content:center;align-items:center;gap:14px;padding:8px 0 2px}
 .roots{position:relative;margin-top:-6%;padding:64px 18px calc(50px + env(safe-area-inset-bottom));color:#f3e4d2;min-height:300px;isolation:isolate}
 .roots::before{content:"";position:absolute;inset:0;z-index:-2;background:#4a3128;border-radius:48% 52% 0 0/34px 42px 0 0;filter:url(#wobble)}
 .roots::after{content:"";position:absolute;inset:30px 0 0;z-index:-1;opacity:.22;background:repeating-linear-gradient(-38deg,transparent 0 7px,#1d100c 7px 10px,transparent 10px 19px,#8a5a43 19px 21px)}
@@ -145,13 +152,19 @@ dialog::backdrop{background:#3a2a2066}
   <div class="top"><span></span><button class="link" id="logout">로그아웃</button></div>
   <div class="title">🌲 쏘맥마을 다짐나무 🌲</div>
   <p class="hint">나무를 누르면 구경하고 응원할 수 있어요</p>
+  <div class="row" style="padding-top:14px"><button class="btn box surf" style="--fill:#cfeaf7">🌊 나무타기</button></div>
   <div id="forest"></div>
 </section>
 
 <section class="screen" id="s-tree">
-  <div class="top"><button class="btn plain sm box" id="toForest">← 숲으로</button></div>
+  <div class="top"><button class="btn plain sm box" id="toForest">← 숲으로</button><button class="btn sm box surf" style="--fill:#cfeaf7">🌊 나무타기</button></div>
   <div class="title" id="treeTitle"></div>
   <p class="hint" id="treeHint"></p>
+  <div class="nav" id="nav">
+    <button class="btn plain sm box" data-go="-1" aria-label="이전 나무">◀</button>
+    <span class="hint" id="navPos"></span>
+    <button class="btn plain sm box" data-go="1" aria-label="다음 나무">▶</button>
+  </div>
   <div class="treewrap" id="tree"></div>
   <div class="roots" id="roots">
     <h2>뿌리 - 어둠의 응원댓글</h2>
@@ -300,11 +313,48 @@ function treeHTML(list, mode) {
   }).join('');
 }
 
+const ordered = () => [...(trees || [])].sort((a, b) => (b.id === me) - (a.id === me) || a.name.localeCompare(b.name, 'ko'));
+function go(id, dir) {
+  openTree(id);
+  $('#ctext').value = '';   // 쓰던 댓글이 다른 나무에 달리지 않게
+  const s = $('#s-tree'); s.classList.remove('from-left', 'from-right'); void s.offsetWidth;
+  s.classList.add(dir < 0 ? 'from-left' : 'from-right');
+  clearTimeout(s._t); s._t = setTimeout(() => s.classList.remove('from-left', 'from-right'), 350);
+}
+function step(dir) {
+  const l = ordered(), i = l.findIndex(t => t.id === treeId);
+  if (i < 0 || l.length < 2) return;
+  go(l[(i + dir + l.length) % l.length].id, dir);
+}
+function surf() {
+  const l = ordered().filter(t => t.id !== me && t.id !== treeId);
+  if (!l.length) return toast(treeId && treeId !== me ? '지금은 이 나무뿐이에요' : '아직 다른 나무가 없어요. 친구를 불러오세요!');
+  const t = l[Math.floor(Math.random() * l.length)];
+  go(t.id, 1);
+  toast(`🌊 ${t.name}님의 나무로 나무타기!`);
+}
+document.querySelectorAll('.surf').forEach(b => b.onclick = surf);
+document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => step(+b.dataset.go));
+let sw = null;
+$('#s-tree').addEventListener('touchstart', e => {
+  sw = e.touches.length === 1 && !e.target.closest('textarea,dialog,.worm') ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null;
+}, { passive: true });
+$('#s-tree').addEventListener('touchend', e => {
+  if (!sw) return;
+  const dx = e.changedTouches[0].clientX - sw.x, dy = e.changedTouches[0].clientY - sw.y; sw = null;
+  if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.6) step(dx < 0 ? 1 : -1);
+}, { passive: true });
+function renderNav() {
+  const l = ordered(), i = l.findIndex(t => t.id === treeId);
+  $('#nav').style.display = l.length < 2 || i < 0 ? 'none' : '';
+  $('#navPos').textContent = `${i + 1} / ${l.length}`;
+}
+
 function renderForest() {
   if (!trees) return;
   for (const t of trees) if (!miniSubs[t.id])
   { miniSubs[t.id] = () => {}; miniSubs[t.id] = Store.watchWishes(t.id, l => { miniData[t.id] = l; renderForest(); }, oops); }
-  const sorted = [...trees].sort((a, b) => (b.id === me) - (a.id === me) || a.name.localeCompare(b.name, 'ko'));
+  const sorted = ordered();
   const f = $('#forest'); f.textContent = '';
   for (const t of sorted) {
     const b = document.createElement('button');
@@ -355,6 +405,7 @@ let treeKey = '';
 function renderTree() {
   if (!treeId) return;
   const mine = treeId === me;
+  renderNav();
   $('#treeTitle').textContent = `'${nameOf(treeId) || (mine ? name : '')}'의 다짐 나무`;
   $('#treeHint').textContent = mine ? `빈 곳을 눌러 다짐을 달아보세요 (${wishes.length}/7)` : wishes.length ? '열매를 눌러 응원해주세요' : '아직 달린 다짐이 없어요';
   const key = treeId + JSON.stringify(wishes.map(w => [w.slot, w.icon]).sort());
