@@ -328,7 +328,7 @@ function planWorm(min = 7000, max = 18000) {
   wormT = setTimeout(spawnWorm, min + Math.random() * (max - min));
 }
 function spawnWorm() {
-  if (!treeId || !worm || worm.caught >= 3) return;
+  if (!treeId || !worm) return;
   const r = $('#roots').getBoundingClientRect();
   if (document.hidden || document.querySelector('dialog[open]') || r.top < 60 || r.top > innerHeight) return planWorm(2000, 4000);
   const b = document.createElement('button'), t = treeId;
@@ -339,7 +339,7 @@ function spawnWorm() {
   b.onclick = async () => {
     clearTimeout(gone); b.classList.add('got'); setTimeout(() => b.remove(), 500);
     try { await Store.catchWorm(me, t); toast('🪱 지렁이 잡았다! 이 나무에서 쓸 채찍 3개 획득'); }
-    catch (x) { x.code === 'wormlimit' ? toast('오늘 이 나무의 지렁이는 다 잡았어요') : oops(x); }
+    catch (x) { oops(x); }
   };
   $('#roots').append(b);
   planWorm();

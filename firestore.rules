@@ -85,7 +85,7 @@ service cloud.firestore {
       }
     }
 
-    // 지렁이: 하루 3마리까지, 한 마리에 채찍 3개
+    // 지렁이: 한 마리에 채찍 3개
     match /ss_worm/{wid} {
       function ssToday() {
         return int((request.time.toMillis() + 32400000) / 86400000);
@@ -103,7 +103,6 @@ service cloud.firestore {
           // 잡기
           (request.resource.data.day == ssToday()
            && request.resource.data.c == (resource.data.day == ssToday() ? resource.data.c + 1 : 1)
-           && request.resource.data.c <= 3
            && request.resource.data.bonus == resource.data.bonus + 3
            && request.resource.data.n == resource.data.n
            && request.resource.data.last == resource.data.last)

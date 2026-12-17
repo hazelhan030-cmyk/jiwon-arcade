@@ -89,7 +89,6 @@
       return fs.runTransaction(async tx => {
         const s = await tx.get(r), day = today(), o = s.exists ? s.data() : null;
         const c = o && o.day === day ? o.c + 1 : 1;
-        if (c > 3) fail('wormlimit');
         tx.set(r, { day, c, bonus: (o ? o.bonus : 0) + 3, n: o ? o.n : 0, last: o ? o.last : '' });
       });
     },
