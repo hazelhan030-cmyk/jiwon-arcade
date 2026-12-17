@@ -95,6 +95,5 @@
     addComment(target, me, name, text) {
       return trees().doc(target).collection('comments').add({ by: me, name, text, at: TS() });
     },
-    deleteComment(target, cid) { return trees().doc(target).collection('comments').doc(cid).delete(); },
   };
 })();

@@ -80,7 +80,6 @@ form.ask label{font-size:27px;word-break:keep-all}
 #comments li{background:#2f1d17b8;border:2.5px solid #8a6450;border-radius:15px 9px 17px 10px/9px 16px 10px 15px;padding:8px 12px;font-size:20px;overflow-wrap:anywhere;white-space:pre-wrap}
 #comments li b{color:#ffb6cb}
 #comments li i{font-style:normal;color:#cda88c}
-#comments .del{border:0;background:none;color:#cda88c;text-decoration:underline;font-size:16px;cursor:pointer;margin-left:6px}
 .none{text-align:center;opacity:.7;padding:14px}
 #forest{display:grid;grid-template-columns:1fr 1fr;gap:18px 12px;padding:20px 14px 40px}
 .mini{border:0;background:none;cursor:pointer;padding:0 0 6px;text-align:center;font-size:23px;font-weight:700}
@@ -513,11 +512,6 @@ function renderComments() {
     b.textContent = `[${c.name}]`;
     i.textContent = ` - [${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}] - `;
     li.append(b, i, `[${c.text}]`);
-    if (c.by === me || treeId === me) {
-      const x = document.createElement('button'); x.className = 'del'; x.textContent = '삭제';
-      x.onclick = () => confirm('이 댓글을 삭제할까요?') && Store.deleteComment(treeId, c.id).catch(oops);
-      li.append(x);
-    }
     ul.append(li);
   }
 }

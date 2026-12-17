@@ -78,7 +78,7 @@ service cloud.firestore {
                       && request.resource.data.text.size() >= 1
                       && request.resource.data.text.size() <= 200
                       && request.resource.data.at == request.time;
-        allow delete: if ssIs(id) || (ssUser() && resource.data.by == ssMe());
+        allow update, delete: if false;
       }
     }
 
