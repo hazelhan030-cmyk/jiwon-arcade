@@ -57,7 +57,7 @@
     },
     saveWish(id, slot, icon, text, isNew) {
       const ref = trees().doc(id).collection('wishes').doc(slot);
-      return isNew ? ref.set({ icon, text, heart: 0, whip: 0 }) : ref.update({ icon, text });
+      return isNew ? ref.set({ icon, text, heart: 0, whip: 0 }) : ref.update({ icon });
     },
     deleteWish(id, slot) { return trees().doc(id).collection('wishes').doc(slot).delete(); },
     async react(me, target, slot, kind) {
