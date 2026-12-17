@@ -56,6 +56,12 @@ form.ask label{font-size:27px;word-break:keep-all}
 @keyframes lash{0%{opacity:0;stroke-dashoffset:300}20%{opacity:1}55%{stroke-dashoffset:0;opacity:1}100%{opacity:0;stroke-dashoffset:0}}
 .pop{position:fixed;z-index:9;pointer-events:none;border:0;padding:0;margin:0;background:none;overflow:visible;inset:auto;animation:pop var(--t) ease-out forwards}
 @keyframes pop{0%{opacity:0;transform:translate(-50%,-50%) scale(.2)}25%{opacity:1}100%{opacity:0;transform:translate(calc(-50% + var(--x)),calc(-50% + var(--y))) scale(1.25) rotate(var(--r))}}
+.worm{position:absolute;z-index:3;top:-58px;width:84px;height:96px;border:0;background:none;padding:0;cursor:pointer;overflow:hidden;touch-action:manipulation}
+.worm svg{width:100%;display:block;animation:worm 2.6s ease-in-out forwards}
+.worm.got{pointer-events:none}
+.worm.got svg{animation:got .5s forwards}
+@keyframes worm{0%,100%{transform:translateY(100%)}22%,78%{transform:translateY(0)}40%{transform:translateY(0) rotate(9deg)}58%{transform:translateY(0) rotate(-9deg)}}
+@keyframes got{to{transform:translateY(-40px) scale(1.4) rotate(30deg);opacity:0}}
 .roots{position:relative;margin-top:-6%;padding:64px 18px calc(50px + env(safe-area-inset-bottom));color:#f3e4d2;min-height:300px;isolation:isolate}
 .roots::before{content:"";position:absolute;inset:0;z-index:-2;background:#4a3128;border-radius:48% 52% 0 0/34px 42px 0 0;filter:url(#wobble)}
 .roots::after{content:"";position:absolute;inset:30px 0 0;z-index:-1;opacity:.22;background:repeating-linear-gradient(-38deg,transparent 0 7px,#1d100c 7px 10px,transparent 10px 19px,#8a5a43 19px 21px)}
@@ -146,7 +152,7 @@ dialog::backdrop{background:#3a2a2066}
   <div class="title" id="treeTitle"></div>
   <p class="hint" id="treeHint"></p>
   <div class="treewrap" id="tree"></div>
-  <div class="roots">
+  <div class="roots" id="roots">
     <h2>뿌리 - 어둠의 응원댓글</h2>
     <form class="cform" id="f-comment">
       <textarea id="ctext" maxlength="200" placeholder="땅 밑에 한마디…"></textarea>
@@ -172,6 +178,7 @@ dialog::backdrop{background:#3a2a2066}
     <button class="btn box" data-kind="whip" style="--fill:#e3d4f5">➰ 채찍 <span></span></button>
   </div>
   <p id="vCounts"></p>
+  <p id="vBonus"></p>
   <div class="row" id="vMine"><button class="btn plain sm box" id="vEdit">수정</button><button class="btn plain sm box" id="vDel">삭제</button></div>
   <div class="row"><button class="link" type="button" data-close>닫기</button></div>
 </div></dialog>
@@ -206,11 +213,18 @@ const TREE = `<svg viewBox="0 0 400 450" xmlns="http://www.w3.org/2000/svg"><g f
   <path d="M70 180q24 24 48 0M280 160q24 24 48 0M130 90q24 22 46 0M250 90q20 20 40 0M120 270q24 22 48 0M260 285q22 20 44 0" fill="none" stroke="#5f9a49" stroke-width="7"/>
   </g></svg>`;
 const LASH = `<svg class="lash" viewBox="0 0 100 100"><path d="M5 12C45 0 95 30 60 48S0 72 95 92" fill="none" stroke="#7e57c2" stroke-width="7" stroke-linecap="round" stroke-dasharray="300" filter="url(#crayon)"/></svg>`;
+const WORM = `<svg viewBox="0 0 84 96" xmlns="http://www.w3.org/2000/svg"><g filter="url(#crayon)" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M42 100C18 76 64 62 42 30" fill="none" stroke="#4a3b32" stroke-width="31"/>
+  <path d="M42 100C18 76 64 62 42 30" fill="none" stroke="#f29a9d" stroke-width="24"/>
+  <path d="M32 82q10 6 21 0M35 62q11 6 21 0" fill="none" stroke="#c96b76" stroke-width="4"/>
+  <path d="M35 27v3M49 27v3" stroke="#4a3b32" stroke-width="5"/><path d="M36 39q6 7 12 0" fill="none" stroke="#4a3b32" stroke-width="3.5"/>
+</g></svg>`;
 const TOAST = { heart: '마음으로 응원했어요', whip: '좀 더 열심히 하라고 채찍질 했어요' };
 const LIMIT = { heart: '오늘 이 사람에게 줄 수 있는 하트 20개를 다 썼어요', whip: '오늘 이 사람에게 할 수 있는 채찍 20번을 다 썼어요' };
 
 let me = null, name = '', isNew = false, busy = false, trees = null, treeId = null, wishes = [], comments = [];
 let unTrees = null, unWishes = null, unComments = null, miniSubs = {}, miniData = {};
+let worm = null, unWorm = null, wormT = null;
 let editing = null, viewing = null, pickIcon = null, justSignedUp = false;
 
 function show(id) {
@@ -305,9 +319,34 @@ function openTree(id) {
   unWishes = Store.watchWishes(id, l => { wishes = l; renderTree(); }, oops);
   unComments = Store.watchComments(id, l => { comments = l; renderComments(); }, oops);
   show('tree'); renderTree(); renderComments();
+  if (id !== me) {
+    unWorm = Store.watchWorm(me, id, d => { const first = !worm; worm = d; if ($('#view').open) renderView(); if (first) planWorm(3000, 6000); });
+  }
+}
+function planWorm(min = 7000, max = 18000) {
+  clearTimeout(wormT);
+  wormT = setTimeout(spawnWorm, min + Math.random() * (max - min));
+}
+function spawnWorm() {
+  if (!treeId || !worm || worm.caught >= 3) return;
+  const r = $('#roots').getBoundingClientRect();
+  if (document.hidden || document.querySelector('dialog[open]') || r.top < 60 || r.top > innerHeight) return planWorm(2000, 4000);
+  const b = document.createElement('button'), t = treeId;
+  b.className = 'worm'; b.type = 'button'; b.setAttribute('aria-label', '지렁이 잡기');
+  b.style.left = (Math.random() < .5 ? 3 + Math.random() * 14 : 61 + Math.random() * 15) + '%';
+  b.innerHTML = WORM;
+  const gone = setTimeout(() => b.remove(), 2600);
+  b.onclick = async () => {
+    clearTimeout(gone); b.classList.add('got'); setTimeout(() => b.remove(), 500);
+    try { await Store.catchWorm(me, t); toast('🪱 지렁이 잡았다! 이 나무에서 쓸 채찍 3개 획득'); }
+    catch (x) { x.code === 'wormlimit' ? toast('오늘 이 나무의 지렁이는 다 잡았어요') : oops(x); }
+  };
+  $('#roots').append(b);
+  planWorm();
 }
 function closeTree() {
-  unWishes?.(); unComments?.(); unWishes = unComments = null; treeId = null;
+  unWishes?.(); unComments?.(); unWorm?.(); unWishes = unComments = unWorm = null; treeId = null;
+  clearTimeout(wormT); worm = null; document.querySelectorAll('.worm').forEach(e => e.remove());
   document.querySelectorAll('dialog[open]').forEach(d => d.close());
 }
 let treeKey = '';
@@ -366,6 +405,7 @@ function renderView() {
   $('#vReact').style.display = mine ? 'none' : '';
   $('#vMine').style.display = mine ? '' : 'none';
   $('#vCounts').textContent = mine ? `받은 하트 ${w.heart}개 · 받은 채찍 ${w.whip}번` : '';
+  $('#vBonus').textContent = !mine && worm?.bonus ? `🪱 지렁이 보너스 채찍 ${worm.bonus}개 (오늘 20번을 다 쓰면 여기서 나가요)` : '';
   for (const k of ['heart', 'whip']) $(`#vReact [data-kind=${k}] span`).textContent = w[k];
 }
 function whipFx(slot) {

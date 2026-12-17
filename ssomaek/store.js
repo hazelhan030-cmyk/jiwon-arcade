@@ -7,6 +7,7 @@
   const INC = () => firebase.firestore.FieldValue.increment(1);
   const trees = () => fs.collection('ss_trees');
   const today = () => Math.floor((Date.now() + 9 * 3600e3) / 86400e3); // 한국시간 기준 날짜 번호
+  const worm = (me, target) => fs.collection('ss_worm').doc(me + '_' + target);
   const fail = code => { const e = new Error(code); e.code = code; throw e; };
 
   async function idOf(name) {
@@ -65,10 +66,31 @@
       await fs.runTransaction(async tx => {
         const s = await tx.get(q), day = today();
         let d = s.exists && s.data().day === day ? { ...s.data() } : { day, heart: 0, whip: 0 };
-        if (d[kind] >= 20) fail('limit');
-        d[kind]++; d.last = slot; d.n = (s.exists ? s.data().n : 0) + 1;
-        tx.set(q, d);
+        if (d[kind] >= 20) {   // 오늘 기본 횟수를 다 썼으면, 채찍은 지렁이로 번 것에서 차감
+          if (kind !== 'whip') fail('limit');
+          const wr = worm(me, target), ws = await tx.get(wr).catch(() => null);
+          if (!ws || !ws.exists || ws.data().bonus < 1) fail('limit');
+          tx.update(wr, { bonus: ws.data().bonus - 1, n: ws.data().n + 1, last: slot });
+        } else {
+          d[kind]++; d.last = slot; d.n = (s.exists ? s.data().n : 0) + 1;
+          tx.set(q, d);
+        }
         tx.update(w, { [kind]: INC() });
+      });
+    },
+    watchWorm(me, target, cb) {   // 읽기 실패(규칙 게시 전)면 지렁이가 안 나옴
+      return worm(me, target).onSnapshot(s => {
+        const d = s.exists ? s.data() : { day: 0, c: 0, bonus: 0 };
+        cb({ bonus: d.bonus, caught: d.day === today() ? d.c : 0 });
+      }, e => console.warn(e));
+    },
+    catchWorm(me, target) {
+      const r = worm(me, target);
+      return fs.runTransaction(async tx => {
+        const s = await tx.get(r), day = today(), o = s.exists ? s.data() : null;
+        const c = o && o.day === day ? o.c + 1 : 1;
+        if (c > 3) fail('wormlimit');
+        tx.set(r, { day, c, bonus: (o ? o.bonus : 0) + 3, n: o ? o.n : 0, last: o ? o.last : '' });
       });
     },
     addComment(target, me, name, text) {
