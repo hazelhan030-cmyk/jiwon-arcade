@@ -150,7 +150,7 @@
     $('#wH').textContent = mine.heart; $('#wW').textContent = mine.whip;
     const st = myStat(), ws = cookies.filter(c => c.kind === 'worker'), is = cookies.filter(c => c.kind === 'idol');
     const full = mine.wLive >= 10 && Math.floor(st.heart / 100) > mine.wDone;
-    $('#prog').textContent = `다음 쿠키노동자까지 하트 ${st.heart % 100}/100 · 다음 쿠키아이돌까지 채찍 ${st.whip % 100}/100` + (full ? '\n(노동자 자리가 가득 차서 기다리는 중이에요)' : '');
+    $('#prog').textContent = `다음 쿠키노동자까지 하트 ${st.heart % 100}/100\n다음 쿠키아이돌까지 채찍 ${st.whip % 100}/100` + (full ? '\n(노동자 자리가 가득 차서 기다리는 중이에요)' : '');
     $('#wCount').textContent = `(${ws.length}/10)`;
     $('#workers').replaceChildren(...ws.map(card)); $('#idols').replaceChildren(...is.map(card));
     $('#workers').dataset.empty = ws.length ? '' : '아직 없어요. 하트를 100개 보내보세요!';
