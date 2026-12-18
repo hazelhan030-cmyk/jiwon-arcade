@@ -98,6 +98,11 @@ dialog::backdrop{background:#3a2a2066}
 .sheet textarea:disabled{background:#efe9dc;opacity:.75}
 .count{text-align:right;font-size:17px;margin-top:-10px;opacity:.7}
 .row{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
+#vReact{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#vReact .btn{white-space:nowrap;padding:10px 6px;font-size:23px;text-align:center}
+#vReact .btn span{display:inline-block;min-width:2.4em;text-align:left;font-variant-numeric:tabular-nums}
+#vReact .btn span:first-child{min-width:0}
+.ask3 p{font-size:26px;line-height:1.45;word-break:keep-all}
 .bigicon{width:120px;margin:0 auto}
 .wtext{font-size:27px;line-height:1.4;overflow-wrap:anywhere}
 #toast{position:fixed;left:50%;bottom:7%;transform:translateX(-50%);background:#3b2a22b8;color:#fff;border-radius:26px 18px 28px 16px;padding:13px 22px;font-size:23px;text-align:center;width:max-content;max-width:88vw;pointer-events:none;opacity:0;transition:opacity .35s;border:0;margin:0;inset:auto auto 7% 50%;overflow:visible}
@@ -195,6 +200,11 @@ dialog::backdrop{background:#3a2a2066}
   <p id="vBonus"></p>
   <div class="row" id="vMine"><button class="btn plain sm box" id="vEdit">아이콘 변경</button><button class="btn plain sm box" id="vDel">삭제</button></div>
   <div class="row"><button class="link" type="button" data-close>닫기</button></div>
+</div></dialog>
+
+<dialog id="ask3"><div class="sheet box ask3">
+  <p id="ask3q"></p>
+  <div class="row"><button class="btn plain box" id="ask3no">아니오</button><button class="btn box" id="ask3yes">예</button></div>
 </div></dialog>
 
 <div id="toast" popover="manual"></div>
@@ -498,8 +508,20 @@ $('#vReact').onclick = e => {
   });
 };
 $('#vEdit').onclick = () => { const w = wishes.find(w => w.slot === viewing); $('#view').close(); openEdit(w.slot, w); };
+const DEL_STEPS = ['정말 지우실건가요?\n(받은 응원도 같이 사라져요)', '진짜 채찍질을 당할 수 있는데요??', '뀨&리가 쳐다보고 있는데 진짜 지울건가요?'];
+function ask(q) {
+  return new Promise(res => {
+    const d = $('#ask3'); $('#ask3q').innerText = q;
+    const end = v => { d.close(); res(v); };
+    $('#ask3yes').onclick = () => end(true); $('#ask3no').onclick = () => end(false);
+    d.oncancel = () => res(false);
+    d.showModal();
+  });
+}
 $('#vDel').onclick = async () => {
-  if (!confirm('이 다짐을 삭제할까요? 받은 응원도 같이 사라져요')) return;
+  const slot = viewing;
+  for (const q of DEL_STEPS) if (!(await ask(q))) return;
+  if (viewing !== slot || !wishes.some(w => w.slot === slot)) return;
   try { await Store.deleteWish(me, viewing); $('#view').close(); } catch (x) { oops(x); }
 };
 
