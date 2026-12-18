@@ -45,7 +45,20 @@ service cloud.firestore {
                           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['icon']))
                       || (ssUser() && !ssIs(id) && ssReact('heart'))
                       || (ssUser() && !ssIs(id) && ssReact('whip'))
-                      || (ssUser() && !ssIs(id) && ssBonusWhip());
+                      || (ssUser() && !ssIs(id) && ssBonusWhip())
+                      || (ssUser() && !ssIs(id) && ssWalletSpend('heart'))
+                      || (ssUser() && !ssIs(id) && ssWalletSpend('whip'));
+
+        function ssWalletSpend(kind) {
+          let m = /databases/$(database)/documents/ss_mine/$(ssMe());
+          return request.resource.data.diff(resource.data).affectedKeys().hasOnly([kind])
+                 && request.resource.data[kind] == resource.data[kind] + 1
+                 && exists(m)
+                 && getAfter(m).data.act == 'spend'
+                 && getAfter(m).data.last == slot
+                 && getAfter(m).data.n == get(m).data.n + 1
+                 && getAfter(m).data[kind] == get(m).data[kind] - 1;
+        }
 
         function ssBonusWhip() {
           let p = /databases/$(database)/documents/ss_worm/$(ssMe() + '_' + id);
@@ -126,6 +139,116 @@ service cloud.firestore {
         && request.resource.data.heart >= resource.data.heart
         && request.resource.data.whip >= resource.data.whip
         && request.resource.data.heart + request.resource.data.whip == resource.data.heart + resource.data.whip + 1;
+    }
+
+    // ── 💎 채광장 ──
+    // 내 채광장 상태 + 공용 지갑(heart, whip)
+    match /ss_mine/{id} {
+      function cp(cid) { return /databases/$(database)/documents/ss_cookies/$(cid); }
+      function same(b, a) {
+        return a.wDone == b.wDone && a.iDone == b.iDone && a.wLive == b.wLive
+               && a.heart == b.heart && a.whip == b.whip && a.n == b.n;
+      }
+      function sent(k) { return get(/databases/$(database)/documents/ss_stats/$(id)).data[k]; }
+      // 쿠키가 지금 수확할 수 있는 최대량 (1시간에 10개, 최대 100개, 아이돌은 5일까지만, 시계 오차 +2)
+      function amt(c) {
+        let end = c.kind == 'idol' ? c.term.toMillis() + 432000000 : request.time.toMillis();
+        let now = request.time.toMillis() < end ? request.time.toMillis() : end;
+        let e = now - c.last.toMillis();
+        let m = e < 0 ? 0 : int(e / 360000) + 2;
+        return m > 100 ? 100 : m;
+      }
+      function ok() {
+        let b = resource.data;
+        let a = request.resource.data;
+        return a.keys().hasOnly(['wDone', 'iDone', 'wLive', 'heart', 'whip', 'n', 'last', 'cid', 'guide', 'act'])
+          && a.heart >= 0 && a.whip >= 0 && a.wLive >= 0 && a.wLive <= 10
+          && (a.act == 'guide' || a.guide == b.guide)
+          && (
+            (a.act == 'guide' && a.guide == true && same(b, a))
+            || (a.act == 'claimW' && a.wDone == b.wDone + 1 && a.wLive == b.wLive + 1
+                && a.iDone == b.iDone && a.heart == b.heart && a.whip == b.whip && a.n == b.n
+                && math.floor(sent('heart') / 100) >= a.wDone)
+            || (a.act == 'claimI' && a.iDone == b.iDone + 1
+                && a.wDone == b.wDone && a.wLive == b.wLive && a.heart == b.heart && a.whip == b.whip && a.n == b.n
+                && math.floor(sent('whip') / 100) >= a.iDone)
+            || (a.act == 'spend' && a.n == b.n + 1
+                && a.wDone == b.wDone && a.iDone == b.iDone && a.wLive == b.wLive
+                && ((a.heart == b.heart - 1 && a.whip == b.whip) || (a.whip == b.whip - 1 && a.heart == b.heart)))
+            || (a.act == 'collect' && a.wDone == b.wDone && a.iDone == b.iDone && a.wLive == b.wLive && a.n == b.n
+                && get(cp(a.cid)).data.owner == id
+                && getAfter(cp(a.cid)).data.last == request.time
+                && ((get(cp(a.cid)).data.kind == 'worker' && a.heart == b.heart
+                     && a.whip >= b.whip && a.whip - b.whip <= amt(get(cp(a.cid)).data))
+                    || (get(cp(a.cid)).data.kind == 'idol' && a.whip == b.whip
+                     && a.heart >= b.heart && a.heart - b.heart <= amt(get(cp(a.cid)).data))))
+            || (a.act == 'bully' && a.wDone == b.wDone && a.iDone == b.iDone && a.wLive == b.wLive && a.n == b.n
+                && a.heart == b.heart && a.whip == b.whip + 3
+                && get(cp(a.cid)).data.owner == id && get(cp(a.cid)).data.kind == 'worker'
+                && getAfter(cp(a.cid)).data.clicks == get(cp(a.cid)).data.clicks + 1)
+            || (a.act == 'bullydie' && a.wDone == b.wDone && a.iDone == b.iDone && a.wLive == b.wLive - 1 && a.n == b.n
+                && a.heart == b.heart && a.whip == b.whip + 3
+                && get(cp(a.cid)).data.owner == id && get(cp(a.cid)).data.kind == 'worker'
+                && !existsAfter(cp(a.cid)))
+          );
+      }
+      allow read: if ssIs(id);
+      allow create: if ssIs(id)
+        && request.resource.data.keys().hasOnly(['wDone', 'iDone', 'wLive', 'heart', 'whip', 'n', 'last', 'cid', 'guide', 'act'])
+        && request.resource.data.wDone == 0 && request.resource.data.iDone == 0 && request.resource.data.wLive == 0
+        && request.resource.data.heart == 0 && request.resource.data.whip == 0 && request.resource.data.n == 0
+        && request.resource.data.guide == false;
+      allow update: if ssIs(id) && ok();
+    }
+
+    // 쿠키 (노동자·아이돌). 읽기는 주인만
+    match /ss_cookies/{cid} {
+      function mp() { return /databases/$(database)/documents/ss_mine/$(ssMe()); }
+      function expired() { return resource.data.term.toMillis() + 432000000 <= request.time.toMillis(); }
+      allow read: if ssUser() && resource.data.owner == ssMe();
+      allow create: if ssUser()
+        && request.resource.data.keys().hasOnly(['owner', 'kind', 'name', 'from', 'born', 'last', 'term', 'clicks'])
+        && request.resource.data.owner == ssMe()
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 1 && request.resource.data.name.size() <= 8
+        && request.resource.data.from == ''
+        && request.resource.data.born == request.time && request.resource.data.last == request.time
+        && request.resource.data.term == request.time && request.resource.data.clicks == 0
+        && ((request.resource.data.kind == 'worker' && getAfter(mp()).data.act == 'claimW')
+            || (request.resource.data.kind == 'idol' && getAfter(mp()).data.act == 'claimI'));
+      allow update: if ssUser() && resource.data.owner == ssMe() && (
+        // 수확
+        (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['last'])
+          && request.resource.data.last == request.time
+          && getAfter(mp()).data.act == 'collect' && getAfter(mp()).data.cid == cid)
+        // 구박
+        || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['clicks'])
+          && resource.data.kind == 'worker' && request.resource.data.clicks == resource.data.clicks + 1
+          && getAfter(mp()).data.act == 'bully' && getAfter(mp()).data.cid == cid)
+        // 이적 (아이돌 계약 5일 만료 후)
+        || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['owner', 'from', 'term', 'last'])
+          && resource.data.kind == 'idol' && expired()
+          && request.resource.data.owner != ssMe()
+          && request.resource.data.from == get(/databases/$(database)/documents/ss_trees/$(ssMe())).data.name
+          && request.resource.data.term == request.time && request.resource.data.last == request.time)
+        // 계약 연장 (이적할 이웃이 없을 때)
+        || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['term', 'last'])
+          && resource.data.kind == 'idol' && expired()
+          && request.resource.data.term == request.time && request.resource.data.last == request.time)
+      );
+      allow delete: if ssUser() && resource.data.owner == ssMe();
+    }
+
+    // 이적 알림 (받는 사람만 읽고 지움)
+    match /ss_inbox/{uid}/msgs/{mid} {
+      allow read, delete: if ssIs(uid);
+      allow create: if ssUser()
+        && request.resource.data.keys().hasOnly(['type', 'cid', 'name', 'from', 'at'])
+        && request.resource.data.at == request.time
+        && request.resource.data.name is string && request.resource.data.name.size() <= 12
+        && request.resource.data.from is string && request.resource.data.from.size() <= 12
+        && get(/databases/$(database)/documents/ss_cookies/$(request.resource.data.cid)).data.owner == ssMe()
+        && getAfter(/databases/$(database)/documents/ss_cookies/$(request.resource.data.cid)).data.owner == uid;
     }
 
     match /ss_quota/{qid} {

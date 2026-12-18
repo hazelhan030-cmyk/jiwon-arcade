@@ -8,6 +8,10 @@
   const trees = () => fs.collection('ss_trees');
   const today = () => Math.floor((Date.now() + 9 * 3600e3) / 86400e3); // 한국시간 기준 날짜 번호
   const worm = (me, target) => fs.collection('ss_worm').doc(me + '_' + target);
+  const mineRef = id => fs.collection('ss_mine').doc(id);
+  const cookieRef = id => fs.collection('ss_cookies').doc(id);
+  const inbox = id => fs.collection('ss_inbox').doc(id).collection('msgs');
+  const ms = t => (t && t.toMillis ? t.toMillis() : t);
   const fail = code => { const e = new Error(code); e.code = code; throw e; };
 
   async function idOf(name) {
@@ -66,11 +70,16 @@
       await fs.runTransaction(async tx => {
         const s = await tx.get(q), day = today();
         let d = s.exists && s.data().day === day ? { ...s.data() } : { day, heart: 0, whip: 0 };
-        if (d[kind] >= 20) {   // 오늘 기본 횟수를 다 썼으면, 채찍은 지렁이로 번 것에서 차감
-          if (kind !== 'whip') fail('limit');
-          const wr = worm(me, target), ws = await tx.get(wr).catch(() => null);
-          if (!ws || !ws.exists || ws.data().bonus < 1) fail('limit');
-          tx.update(wr, { bonus: ws.data().bonus - 1, n: ws.data().n + 1, last: slot });
+        if (d[kind] >= 20) {   // 오늘 기본 횟수를 다 썼으면: (채찍) 지렁이 보너스 → 공용 지갑 순서로 차감
+          const wr = worm(me, target);
+          const ws = kind === 'whip' ? await tx.get(wr).catch(() => null) : null;
+          if (ws && ws.exists && ws.data().bonus >= 1) {
+            tx.update(wr, { bonus: ws.data().bonus - 1, n: ws.data().n + 1, last: slot });
+          } else {
+            const mr = mineRef(me), mss = await tx.get(mr).catch(() => null), m = mss && mss.exists ? mss.data() : null;
+            if (!m || m[kind] < 1) fail('limit');
+            tx.update(mr, { [kind]: m[kind] - 1, n: m.n + 1, last: slot, act: 'spend' });
+          }
         } else {
           d[kind]++; d.last = slot; d.n = (s.exists ? s.data().n : 0) + 1;
           tx.set(q, d);
@@ -102,6 +111,55 @@
           whip: firebase.firestore.FieldValue.increment(kind === 'whip' ? 1 : 0) }, { merge: true });
       } catch (e) { console.warn(e); }
     },
+    // ── 💎 채광장 ──
+    async ensureMine(me) {
+      const r = mineRef(me);
+      if (!(await r.get()).exists) await r.set({ wDone: 0, iDone: 0, wLive: 0, heart: 0, whip: 0, n: 0, last: '', cid: '', guide: false, act: 'init' });
+    },
+    watchMine(me, cb) { return mineRef(me).onSnapshot(s => s.exists && cb(s.data()), e => console.warn(e)); },
+    watchCookies(me, cb) {
+      return fs.collection('ss_cookies').where('owner', '==', me).onSnapshot(s => cb(s.docs.map(d => {
+        const o = d.data({ serverTimestamps: 'estimate' });
+        return { id: d.id, ...o, born: ms(o.born), last: ms(o.last), term: ms(o.term) };
+      })), e => console.warn(e));
+    },
+    setGuide(me) { return mineRef(me).update({ guide: true, act: 'guide' }); },
+    claim(me, kind, name) {
+      return fs.runTransaction(async tx => {
+        const mr = mineRef(me), m = (await tx.get(mr)).data();
+        let up;
+        if (kind === 'worker') { if (m.wLive >= 10) fail('full'); up = { wDone: m.wDone + 1, wLive: m.wLive + 1, act: 'claimW' }; }
+        else up = { iDone: m.iDone + 1, act: 'claimI' };
+        tx.update(mr, up);
+        tx.set(fs.collection('ss_cookies').doc(), { owner: me, kind, name, from: '', born: TS(), last: TS(), term: TS(), clicks: 0 });
+        return { wDone: m.wDone, wLive: m.wLive, iDone: m.iDone, ...up };
+      });
+    },
+    collect(me, c, amount) {
+      const key = c.kind === 'worker' ? 'whip' : 'heart';
+      return fs.runTransaction(async tx => {
+        const mr = mineRef(me), m = (await tx.get(mr)).data();
+        tx.update(mr, { [key]: m[key] + amount, cid: c.id, act: 'collect' });
+        tx.update(cookieRef(c.id), { last: TS() });
+      });
+    },
+    bully(me, c, broke) {
+      return fs.runTransaction(async tx => {
+        const mr = mineRef(me), cr = cookieRef(c.id), [m, k] = [(await tx.get(mr)).data(), (await tx.get(cr)).data()];
+        if (broke) { tx.update(mr, { whip: m.whip + 3, wLive: m.wLive - 1, cid: c.id, act: 'bullydie' }); tx.delete(cr); }
+        else { tx.update(mr, { whip: m.whip + 3, cid: c.id, act: 'bully' }); tx.update(cr, { clicks: k.clicks + 1 }); }
+      });
+    },
+    retire(cid) { return cookieRef(cid).delete(); },
+    renew(cid) { return cookieRef(cid).update({ term: TS(), last: TS() }); },
+    transfer(me, c, target, myName) {
+      const b = fs.batch();
+      b.update(cookieRef(c.id), { owner: target, from: myName, term: TS(), last: TS() });
+      b.set(inbox(target).doc(), { type: 'transfer', cid: c.id, name: c.name, from: myName, at: TS() });
+      return b.commit();
+    },
+    watchInbox(me, cb) { return inbox(me).onSnapshot(s => cb(s.docs.map(d => ({ id: d.id, ...d.data() }))), e => console.warn(e)); },
+    delInbox(me, id) { return inbox(me).doc(id).delete(); },
     addComment(target, me, name, text) {
       return trees().doc(target).collection('comments').add({ by: me, name, text, at: TS() });
     },

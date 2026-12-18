@@ -74,6 +74,25 @@ form.ask label{font-size:27px;word-break:keep-all}
 .rank li.me{--fill:#fff1b8}
 .rank .n{width:2em;text-align:center}.rank .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rank .v{font-weight:700}
 .rtitle{text-align:center;font-size:27px;font-weight:700;padding:18px 0 8px}
+.topr{display:flex;align-items:center;gap:10px}
+#vBonus{white-space:pre-line;font-size:18px}
+#gem{padding:4px 10px;line-height:0}#gem svg{width:30px;height:30px}
+.wallet{text-align:center;font-size:27px;font-weight:700;padding:6px 0}
+#prog{text-align:center;font-size:18px;opacity:.8;padding:0 16px 8px;white-space:pre-line}
+.mine-h{text-align:center;font-size:25px;font-weight:700;padding:16px 0 6px}
+.cgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px 10px;padding:6px 14px}
+.cgrid:empty::after{content:attr(data-empty);grid-column:1/-1;text-align:center;opacity:.65;font-size:19px;padding:6px}
+.ck{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 6px 8px;text-align:center}
+.ckimg{border:0;background:none;padding:0;width:78%;cursor:pointer}.ckimg:disabled{cursor:default}.ckimg svg{display:block;width:100%}
+.ck .nm{font-size:22px}.ck .sub{font-size:15px;opacity:.75}.ck .amt{font-size:18px;font-weight:700}
+.ck .bar{display:block;width:86%;height:9px;border:2px solid var(--ink);border-radius:8px;overflow:hidden;margin-top:4px}
+.ck .bar i{display:block;height:100%;background:#ffb74d}
+.ck.ouch{animation:ouch .6s}
+#mpop .sheet{align-items:center}
+#mpopText{white-space:pre-line;font-size:23px;line-height:1.45;max-height:46dvh;overflow:auto;width:100%;word-break:keep-all}
+#mpop .guide #mpopText{text-align:left;font-size:19px}
+#mpop .resume{--fill:#fffbe6}#mpop .resume #mpopText{border:2.5px dashed #b89b7d;border-radius:12px;padding:10px}
+#mpopInput{font-size:28px}
 .roots{position:relative;margin-top:-6%;padding:64px 18px calc(50px + env(safe-area-inset-bottom));color:#f3e4d2;min-height:300px;isolation:isolate}
 .roots::before{content:"";position:absolute;inset:0;z-index:-2;background:#4a3128;border-radius:48% 52% 0 0/34px 42px 0 0;filter:url(#wobble)}
 .roots::after{content:"";position:absolute;inset:30px 0 0;z-index:-1;opacity:.22;background:repeating-linear-gradient(-38deg,transparent 0 7px,#1d100c 7px 10px,transparent 10px 19px,#8a5a43 19px 21px)}
@@ -158,7 +177,7 @@ dialog::backdrop{background:#3a2a2066}
 </section>
 
 <section class="screen" id="s-forest">
-  <div class="top"><span></span><button class="link" id="logout">로그아웃</button></div>
+  <div class="top"><span></span><div class="topr"><button class="btn sm box" id="gem" aria-label="보석 채광장" style="--fill:#d6f1ff"><svg viewBox="0 0 100 100"><g filter="url(#crayon)" stroke="#4a3b32" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"><path d="M26 16h48l20 24-44 50L6 40z" fill="#7fd6ee"/><path d="M6 40h88M38 40l12-24 12 24M38 40l12 50 12-50" fill="none" stroke-width="3.5"/><path d="M20 28l7-9" stroke="#fff" stroke-width="4" fill="none"/></g></svg></button><button class="link" id="logout">로그아웃</button></div></div>
   <div class="title">🌲 쏘맥마을 다짐나무 🌲</div>
   <p class="hint">나무를 누르면 구경하고 응원할 수 있어요</p>
   <div class="row" style="padding-top:14px"><button class="btn box surf" style="--fill:#cfeaf7">🌊 나무타기</button><button class="btn box" id="toRank" style="--fill:#ffe9a8;margin-left:10px">🏆 랭킹</button></div>
@@ -171,6 +190,16 @@ dialog::backdrop{background:#3a2a2066}
   <p class="hint">지금까지 내가 날린 하트와 채찍 총합이에요</p>
   <div class="rtitle">💗 하트왕</div><ol class="rank" id="rankHeart"></ol>
   <div class="rtitle">➰ 채찍왕</div><ol class="rank" id="rankWhip" style="padding-bottom:40px"></ol>
+</section>
+
+<section class="screen" id="s-mine">
+  <div class="top"><button class="btn plain sm box" id="mineBack">← 숲으로</button><button class="link" id="mineHelp">❓ 도움말</button></div>
+  <div class="title">💎 보석 채광장</div>
+  <div class="wallet">공용 지갑 💗 <span id="wH">0</span> · ➰ <span id="wW">0</span></div>
+  <p id="prog"></p>
+  <div class="row" style="padding:4px 14px"><button class="btn box" id="collectAll" disabled>⛏ 수확할 게 아직 없어요</button></div>
+  <div class="mine-h">🍪 쿠키노동자 <span id="wCount">(0/10)</span></div><div class="cgrid" id="workers"></div>
+  <div class="mine-h">🎤 쿠키아이돌</div><div class="cgrid" id="idols" style="padding-bottom:40px"></div>
 </section>
 
 <section class="screen" id="s-tree">
@@ -218,6 +247,13 @@ dialog::backdrop{background:#3a2a2066}
 <dialog id="ask3"><div class="sheet box ask3">
   <p id="ask3q"></p>
   <div class="row"><button class="btn plain box" id="ask3no">아니오</button><button class="btn box" id="ask3yes">예</button></div>
+</div></dialog>
+
+<dialog id="mpop"><div class="sheet box">
+  <div class="bigicon" id="mpopImg"></div>
+  <p id="mpopText"></p>
+  <input class="line" id="mpopInput" maxlength="8" placeholder="이름 (8자까지)" autocomplete="off" hidden>
+  <button class="btn box" id="mpopOk">확인</button>
 </div></dialog>
 
 <div id="toast" popover="manual"></div>
@@ -316,14 +352,15 @@ $('#toForest').onclick = () => { closeTree(); show('forest'); renderForest(); };
 function enter(id) {
   if (me === id) return;
   me = id;
-  unStats = Store.watchStats(l => { stats = l; renderRank(); });
-  unTrees = Store.watchTrees(list => { trees = list; renderForest(); renderTree(); }, oops);
+  unStats = Store.watchStats(l => { stats = l; renderRank(); window.Mine?.check(); });
+  unTrees = Store.watchTrees(list => { trees = list; renderForest(); renderTree(); window.Mine?.check(); }, oops);
+  window.Mine?.start();
   if (justSignedUp) { $('#wName').textContent = name; show('welcome'); }
   else show('forest');
 }
 function leave() {
   me = null; justSignedUp = false; trees = null; closeTree();
-  unTrees?.(); unTrees = null; unStats?.(); unStats = null; stats = [];
+  unTrees?.(); unTrees = null; unStats?.(); unStats = null; stats = []; window.Mine?.stop();
   Object.values(miniSubs).forEach(f => f()); miniSubs = {}; miniData = {};
   $('#name').value = ''; show('intro');
 }
@@ -503,7 +540,8 @@ function renderView() {
   $('#vReact').style.display = mine ? 'none' : '';
   $('#vMine').style.display = mine ? '' : 'none';
   $('#vCounts').textContent = mine ? `받은 하트 ${w.heart}개 · 받은 채찍 ${w.whip}번` : '';
-  $('#vBonus').textContent = !mine && worm?.bonus ? `🪱 지렁이 보너스 채찍 ${worm.bonus}개 (오늘 20번을 다 쓰면 여기서 나가요)` : '';
+  const wl = window.Mine?.wallet();
+  $('#vBonus').textContent = mine ? '' : [worm?.bonus ? `🪱 지렁이 보너스 채찍 ${worm.bonus}개` : '', wl && (wl.h || wl.w) ? `💎 공용 하트 ${wl.h}개 · 채찍 ${wl.w}개` : ''].filter(Boolean).join(' · ') + (worm?.bonus || wl?.h || wl?.w ? '\n(오늘 20번을 다 쓰면 여기서 나가요)' : '');
   for (const k of ['heart', 'whip']) $(`#vReact [data-kind=${k}] span`).textContent = w[k];
 }
 function whipFx(slot) {
@@ -588,5 +626,6 @@ Store.onUser(id => {
   else if (me || $('#s-loading').classList.contains('on')) leave();
 });
 </script>
+<script src="mine.js"></script>
 </body>
 </html>
