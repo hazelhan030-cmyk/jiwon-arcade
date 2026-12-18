@@ -86,11 +86,11 @@ form.ask label{font-size:27px;word-break:keep-all}
 .wallet{text-align:center;font-size:27px;font-weight:700;padding:6px 0}
 #prog{text-align:center;font-size:18px;opacity:.8;padding:0 16px 8px;white-space:pre-line}
 .mine-h{text-align:center;font-size:25px;font-weight:700;padding:16px 0 6px}
-.cgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px 10px;padding:6px 14px}
+.cgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 6px;padding:6px 10px}
 .cgrid:empty::after{content:attr(data-empty);grid-column:1/-1;text-align:center;opacity:.65;font-size:19px;padding:6px}
-.ck{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 6px 8px;text-align:center}
+.ck{display:flex;flex-direction:column;align-items:center;gap:1px;padding:8px 3px 6px;text-align:center;min-width:0}
 .ckimg{border:0;background:none;padding:0;width:78%;cursor:pointer}.ckimg:disabled{cursor:default}.ckimg svg{display:block;width:100%}
-.ck .nm{font-size:22px}.ck .sub{font-size:15px;opacity:.75}.ck .amt{font-size:18px;font-weight:700}
+.ck .nm{font-size:17px;max-width:100%;overflow-wrap:anywhere;line-height:1.1}.ck .sub{font-size:12px;opacity:.75;line-height:1.15}.ck .amt{font-size:14px;font-weight:700}
 .ck .bar{display:block;width:86%;height:9px;border:2px solid var(--ink);border-radius:8px;overflow:hidden;margin-top:4px}
 .ck .bar i{display:block;height:100%;background:#ffb74d}
 .ck.ouch{animation:ouch .6s}
