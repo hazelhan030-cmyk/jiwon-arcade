@@ -26,7 +26,7 @@
       <path d="M62 34L88 12" stroke="#8d6e63" stroke-width="5" fill="none"/><path d="M80 4c8-4 18 2 14 12-6 6-16 4-17-4z" fill="#e57373"/><path d="M88 16l-2 6" stroke-width="3" fill="none"/>`),
   };
   const SHOPS = ['국밥집', '김밥집', '분식집', '붕어빵집', '타코야키집'];
-  const MS6 = 360000, DAY5 = 5 * 864e5;
+  const MS6 = 360000, DAY3 = 3 * 864e5;
   const GUIDE = `💎 보석 채광장에 오신 걸 환영해요!
 
 🍪 쿠키노동자
@@ -37,7 +37,7 @@
 🎤 쿠키아이돌
 · 내가 보낸 채찍 100개마다 1마리가 태어나요
 · 1시간에 하트 10개를 만들고, 100개까지 모아둬요
-· 계약은 5일뿐! 끝나면 75%는 다른 사람 채광장으로 이적하고, 25%는 은퇴해요. 다른 사람의 아이돌이 내게 올 수도 있어요
+· 계약은 3일뿐! 끝나면 75%는 다른 사람 채광장으로 이적하고, 25%는 은퇴해요. 다른 사람의 아이돌이 내게 올 수도 있어요
 
 👛 공용 지갑
 · 쿠키가 만든 하트와 채찍은 어느 나무에서나 쓸 수 있어요
@@ -67,7 +67,7 @@
 
   const myStat = () => stats.find(s => s.id === me) || { heart: 0, whip: 0 };
   const avail = (c, now = Date.now()) => {
-    const end = c.kind === 'idol' ? c.term + DAY5 : now;
+    const end = c.kind === 'idol' ? c.term + DAY3 : now;
     return Math.max(0, Math.min(100, Math.floor((Math.min(now, end) - c.last) / MS6)));
   };
 
@@ -108,7 +108,7 @@
   async function maybeProcess() {
     if (processed || !cookies || !trees || !mine) return;
     processed = true;
-    for (const c of cookies.filter(c => c.kind === 'idol' && Date.now() >= c.term + DAY5)) {
+    for (const c of cookies.filter(c => c.kind === 'idol' && Date.now() >= c.term + DAY3)) {
       try {
         if (Math.random() < .25) {
           await Store.retire(c.id);
@@ -127,7 +127,7 @@
   function onInbox(list) {
     for (const m of list) {
       if (seen.has(m.id)) continue; seen.add(m.id);
-      popup({ img: IMG.idol, ok: '잘 부탁드려요!', cls: 'resume', text: `📄 이력서\n\n쿠키아이돌 [${m.name}]\n이전 소속: [${m.from}]\n\n[${m.name}]이(가) [${m.from}]로부터 이적하였습니다.\n앞으로 잘부탁드립니다!\n5일동안 전속계약을 체결합니다.` })
+      popup({ img: IMG.idol, ok: '잘 부탁드려요!', cls: 'resume', text: `📄 이력서\n\n쿠키아이돌 [${m.name}]\n이전 소속: [${m.from}]\n\n[${m.name}]이(가) [${m.from}]로부터 이적하였습니다.\n앞으로 잘부탁드립니다!\n3일동안 전속계약을 체결합니다.` })
         .then(() => Store.delInbox(me, m.id)).catch(console.warn);
     }
   }
@@ -136,7 +136,7 @@
   function card(c) {
     const b = document.createElement('div'), w = c.kind === 'worker', a = avail(c);
     b.className = 'ck box'; b.dataset.id = c.id;
-    const left = Math.max(0, c.term + DAY5 - Date.now());
+    const left = Math.max(0, c.term + DAY3 - Date.now());
     b.innerHTML = `<button class="ckimg" type="button" ${w ? '' : 'disabled'} aria-label="${w ? '구박하기' : ''}"></button><b class="nm"></b><span class="sub"></span><span class="bar"><i style="width:${a}%"></i></span><span class="amt"></span>`;
     b.querySelector('.ckimg').innerHTML = w ? IMG.worker : IMG.idol;
     b.querySelector('.nm').textContent = c.name;
