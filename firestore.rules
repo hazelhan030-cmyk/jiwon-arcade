@@ -46,6 +46,7 @@ service cloud.firestore {
                       || (ssUser() && !ssIs(id) && ssReact('heart'))
                       || (ssUser() && !ssIs(id) && ssReact('whip'))
                       || (ssUser() && !ssIs(id) && ssBonusWhip())
+                      || (ssUser() && !ssIs(id) && ssBirdHeart())
                       || (ssUser() && !ssIs(id) && ssWalletSpend('heart'))
                       || (ssUser() && !ssIs(id) && ssWalletSpend('whip'));
 
@@ -58,6 +59,16 @@ service cloud.firestore {
                  && getAfter(m).data.last == slot
                  && getAfter(m).data.n == get(m).data.n + 1
                  && getAfter(m).data[kind] == get(m).data[kind] - 1;
+        }
+
+        function ssBirdHeart() {
+          let p = /databases/$(database)/documents/ss_bird/$(ssMe() + '_' + id);
+          return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['heart'])
+                 && request.resource.data.heart == resource.data.heart + 1
+                 && exists(p)
+                 && getAfter(p).data.last == slot
+                 && getAfter(p).data.n == get(p).data.n + 1
+                 && getAfter(p).data.hb == get(p).data.hb - 1;
         }
 
         function ssBonusWhip() {
@@ -93,6 +104,24 @@ service cloud.firestore {
                       && request.resource.data.at == request.time;
         allow update, delete: if false;
       }
+    }
+
+    // 새: 쫓을 때마다 그 나무에서 쓸 하트 3개
+    match /ss_bird/{bid} {
+      allow read: if ssUser() && bid.matches(ssMe() + '_.*');
+      allow create: if ssUser() && bid.matches(ssMe() + '_.*') && bid != ssMe() + '_' + ssMe()
+        && request.resource.data.keys().hasOnly(['hb', 'n', 'last'])
+        && request.resource.data.hb == 3 && request.resource.data.n == 0;
+      allow update: if ssUser() && bid.matches(ssMe() + '_.*')
+        && request.resource.data.keys().hasOnly(['hb', 'n', 'last'])
+        && (
+          (request.resource.data.hb == resource.data.hb + 3
+           && request.resource.data.n == resource.data.n
+           && request.resource.data.last == resource.data.last)
+          || (request.resource.data.hb == resource.data.hb - 1
+           && request.resource.data.hb >= 0
+           && request.resource.data.n == resource.data.n + 1)
+        );
     }
 
     // 지렁이: 한 마리에 채찍 3개

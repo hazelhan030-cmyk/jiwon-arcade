@@ -56,6 +56,12 @@ form.ask label{font-size:27px;word-break:keep-all}
 @keyframes lash{0%{opacity:0;stroke-dashoffset:300}20%{opacity:1}55%{stroke-dashoffset:0;opacity:1}100%{opacity:0;stroke-dashoffset:0}}
 .pop{position:fixed;z-index:9;pointer-events:none;border:0;padding:0;margin:0;background:none;overflow:visible;inset:auto;animation:pop var(--t) ease-out forwards}
 @keyframes pop{0%{opacity:0;transform:translate(-50%,-50%) scale(.2)}25%{opacity:1}100%{opacity:0;transform:translate(calc(-50% + var(--x)),calc(-50% + var(--y))) scale(1.25) rotate(var(--r))}}
+.bird{position:absolute;z-index:4;width:15%;aspect-ratio:1;transform:translate(-50%,-72%);border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation;animation:birdIn .5s ease-out both,peck .45s ease-in-out .5s 4,birdOut .6s ease-in 2.7s forwards}
+.bird svg{width:100%;display:block}.bird.flip svg{transform:scaleX(-1)}
+.bird.shoo{pointer-events:none;animation:birdOut .5s ease-in forwards}
+@keyframes birdIn{from{opacity:0;translate:110px -70px}to{opacity:1;translate:0 0}}
+@keyframes peck{50%{rotate:20deg;translate:0 5px}}
+@keyframes birdOut{to{opacity:0;translate:-130px -160px;rotate:-15deg}}
 .worm{position:absolute;z-index:3;top:-58px;width:84px;height:96px;border:0;background:none;padding:0;cursor:pointer;overflow:hidden;touch-action:manipulation}
 .worm svg{width:100%;display:block;animation:worm 2.6s ease-in-out forwards}
 .worm.got{pointer-events:none}
@@ -286,6 +292,7 @@ const TREE = `<svg viewBox="0 0 400 450" xmlns="http://www.w3.org/2000/svg"><g f
   <path d="M70 180q24 24 48 0M280 160q24 24 48 0M130 90q24 22 46 0M250 90q20 20 40 0M120 270q24 22 48 0M260 285q22 20 44 0" fill="none" stroke="#5f9a49" stroke-width="7"/>
   </g></svg>`;
 const LASH = `<svg class="lash" viewBox="0 0 100 100"><path d="M5 12C45 0 95 30 60 48S0 72 95 92" fill="none" stroke="#7e57c2" stroke-width="7" stroke-linecap="round" stroke-dasharray="300" filter="url(#crayon)"/></svg>`;
+const BIRD = wrap(`<path d="M20 54l-15 9 17 3z" fill="#4fc3f7"/><path d="M80 52C80 74 62 85 42 83 22 81 12 65 18 48 24 32 44 26 60 32c8 3 20 8 20 20z" fill="#81d4fa"/><path d="M82 45l15 6-15 7z" fill="#ffb74d"/><path d="M44 53c6-9 19-7 21 4-8 7-17 7-21-4z" fill="#4fc3f7"/><circle cx="68" cy="43" r="3.5" fill="#4a3b32"/><path d="M45 83v9M58 81v9" fill="none"/>`);
 const WORM = `<svg viewBox="0 0 84 96" xmlns="http://www.w3.org/2000/svg"><g filter="url(#crayon)" stroke-linecap="round" stroke-linejoin="round">
   <path d="M42 100C18 76 64 62 42 30" fill="none" stroke="#4a3b32" stroke-width="31"/>
   <path d="M42 100C18 76 64 62 42 30" fill="none" stroke="#f29a9d" stroke-width="24"/>
@@ -299,6 +306,7 @@ let me = null, name = '', isNew = false, busy = false, trees = null, treeId = nu
 let unTrees = null, unWishes = null, unComments = null, miniSubs = {}, miniData = {};
 let stats = [], unStats = null;
 let worm = null, unWorm = null, wormT = null;
+let bird = null, unBird = null, birdT = null;
 let editing = null, viewing = null, pickIcon = null, justSignedUp = false;
 
 function show(id) {
@@ -398,7 +406,7 @@ document.querySelectorAll('.surf').forEach(b => b.onclick = surf);
 document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => step(+b.dataset.go));
 let sw = null;
 $('#s-tree').addEventListener('touchstart', e => {
-  sw = e.touches.length === 1 && !e.target.closest('textarea,dialog,.worm') ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null;
+  sw = e.touches.length === 1 && !e.target.closest('textarea,dialog,.worm,.bird') ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null;
 }, { passive: true });
 $('#s-tree').addEventListener('touchend', e => {
   if (!sw) return;
@@ -453,8 +461,29 @@ function openTree(id) {
   unComments = Store.watchComments(id, l => { comments = l; renderComments(); }, oops);
   show('tree'); renderTree(); renderComments();
   if (id !== me) {
+    unBird = Store.watchBird(me, id, d => { const first = !bird; bird = d; if ($('#view').open) renderView(); if (first) planBird(5000, 9000); });
     unWorm = Store.watchWorm(me, id, d => { const first = !worm; worm = d; if ($('#view').open) renderView(); if (first) planWorm(3000, 6000); });
   }
+}
+function planBird(min = 9000, max = 25000) {
+  clearTimeout(birdT);
+  birdT = setTimeout(spawnBird, min + Math.random() * (max - min));
+}
+function spawnBird() {
+  if (!treeId || treeId === me || !bird) return;
+  if (!wishes.length || document.hidden || document.querySelector('dialog[open]') || $('#tree').getBoundingClientRect().bottom < 120) return planBird(2000, 4000);
+  const w = wishes[Math.floor(Math.random() * wishes.length)], [x, y] = SLOTS[+w.slot] || SLOTS[0];
+  const b = document.createElement('button'), t = treeId;
+  b.className = 'bird' + (Math.random() < .5 ? ' flip' : ''); b.type = 'button'; b.setAttribute('aria-label', '새 쫓기');
+  b.style.left = x + '%'; b.style.top = y + '%'; b.innerHTML = BIRD;
+  const gone = setTimeout(() => b.remove(), 3400);
+  b.onclick = async () => {
+    clearTimeout(gone); b.classList.add('shoo'); setTimeout(() => b.remove(), 520);
+    try { await Store.catchBird(me, t); toast('🐦 새를 쫓았다! 이 나무에서 쓸 하트 3개 획득'); }
+    catch (x) { oops(x); }
+  };
+  $('#tree').append(b);
+  planBird();
 }
 function planWorm(min = 7000, max = 18000) {
   clearTimeout(wormT);
@@ -478,8 +507,8 @@ function spawnWorm() {
   planWorm();
 }
 function closeTree() {
-  unWishes?.(); unComments?.(); unWorm?.(); unWishes = unComments = unWorm = null; treeId = null;
-  clearTimeout(wormT); worm = null; document.querySelectorAll('.worm').forEach(e => e.remove());
+  unWishes?.(); unComments?.(); unWorm?.(); unBird?.(); unWishes = unComments = unWorm = unBird = null; treeId = null;
+  clearTimeout(wormT); clearTimeout(birdT); worm = bird = null; document.querySelectorAll('.worm,.bird').forEach(e => e.remove());
   document.querySelectorAll('dialog[open]').forEach(d => d.close());
 }
 let treeKey = '';
@@ -541,7 +570,7 @@ function renderView() {
   $('#vMine').style.display = mine ? '' : 'none';
   $('#vCounts').textContent = mine ? `받은 하트 ${w.heart}개 · 받은 채찍 ${w.whip}번` : '';
   const wl = window.Mine?.wallet();
-  $('#vBonus').textContent = mine ? '' : [worm?.bonus ? `🪱 지렁이 보너스 채찍 ${worm.bonus}개` : '', wl && (wl.h || wl.w) ? `💎 공용 하트 ${wl.h}개 · 채찍 ${wl.w}개` : ''].filter(Boolean).join(' · ') + (worm?.bonus || wl?.h || wl?.w ? '\n(오늘 20번을 다 쓰면 여기서 나가요)' : '');
+  $('#vBonus').textContent = mine ? '' : [bird?.bonus ? `🐦 새 보너스 하트 ${bird.bonus}개` : '', worm?.bonus ? `🪱 지렁이 보너스 채찍 ${worm.bonus}개` : '', wl && (wl.h || wl.w) ? `💎 공용 하트 ${wl.h}개 · 채찍 ${wl.w}개` : ''].filter(Boolean).join(' · ') + (bird?.bonus || worm?.bonus || wl?.h || wl?.w ? '\n(오늘 20번을 다 쓰면 여기서 나가요)' : '');
   for (const k of ['heart', 'whip']) $(`#vReact [data-kind=${k}] span`).textContent = w[k];
 }
 function whipFx(slot) {

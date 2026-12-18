@@ -7,6 +7,7 @@
   const INC = () => firebase.firestore.FieldValue.increment(1);
   const trees = () => fs.collection('ss_trees');
   const today = () => Math.floor((Date.now() + 9 * 3600e3) / 86400e3); // 한국시간 기준 날짜 번호
+  const bird = (me, target) => fs.collection('ss_bird').doc(me + '_' + target);
   const worm = (me, target) => fs.collection('ss_worm').doc(me + '_' + target);
   const mineRef = id => fs.collection('ss_mine').doc(id);
   const cookieRef = id => fs.collection('ss_cookies').doc(id);
@@ -71,10 +72,10 @@
         const s = await tx.get(q), day = today();
         let d = s.exists && s.data().day === day ? { ...s.data() } : { day, heart: 0, whip: 0 };
         if (d[kind] >= 20) {   // 오늘 기본 횟수를 다 썼으면: (채찍) 지렁이 보너스 → 공용 지갑 순서로 차감
-          const wr = worm(me, target);
-          const ws = kind === 'whip' ? await tx.get(wr).catch(() => null) : null;
-          if (ws && ws.exists && ws.data().bonus >= 1) {
-            tx.update(wr, { bonus: ws.data().bonus - 1, n: ws.data().n + 1, last: slot });
+          const wr = kind === 'whip' ? worm(me, target) : bird(me, target), f = kind === 'whip' ? 'bonus' : 'hb';
+          const ws = await tx.get(wr).catch(() => null);
+          if (ws && ws.exists && ws.data()[f] >= 1) {
+            tx.update(wr, { [f]: ws.data()[f] - 1, n: ws.data().n + 1, last: slot });
           } else {
             const mr = mineRef(me), mss = await tx.get(mr).catch(() => null), m = mss && mss.exists ? mss.data() : null;
             if (!m || m[kind] < 1) fail('limit');
@@ -99,6 +100,16 @@
         const s = await tx.get(r), day = today(), o = s.exists ? s.data() : null;
         const c = o && o.day === day ? o.c + 1 : 1;
         tx.set(r, { day, c, bonus: (o ? o.bonus : 0) + 3, n: o ? o.n : 0, last: o ? o.last : '' });
+      });
+    },
+    watchBird(me, target, cb) {
+      return bird(me, target).onSnapshot(s => cb({ bonus: s.exists ? s.data().hb : 0 }), e => console.warn(e));
+    },
+    catchBird(me, target) {
+      const r = bird(me, target);
+      return fs.runTransaction(async tx => {
+        const s = await tx.get(r), o = s.exists ? s.data() : null;
+        tx.set(r, { hb: (o ? o.hb : 0) + 3, n: o ? o.n : 0, last: o ? o.last : '' });
       });
     },
     watchStats(cb) {
