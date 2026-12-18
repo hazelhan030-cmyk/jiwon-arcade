@@ -112,6 +112,22 @@ service cloud.firestore {
         );
     }
 
+    // 랭킹용: 내가 날린 하트·채찍 총합 (한 번에 1씩만 오를 수 있음)
+    match /ss_stats/{id} {
+      allow read: if ssUser();
+      allow create: if ssIs(id)
+        && request.resource.data.keys().hasOnly(['name', 'heart', 'whip'])
+        && request.resource.data.name == get(/databases/$(database)/documents/ss_trees/$(id)).data.name
+        && request.resource.data.heart >= 0 && request.resource.data.whip >= 0
+        && request.resource.data.heart + request.resource.data.whip == 1;
+      allow update: if ssIs(id)
+        && request.resource.data.keys().hasOnly(['name', 'heart', 'whip'])
+        && request.resource.data.name == resource.data.name
+        && request.resource.data.heart >= resource.data.heart
+        && request.resource.data.whip >= resource.data.whip
+        && request.resource.data.heart + request.resource.data.whip == resource.data.heart + resource.data.whip + 1;
+    }
+
     match /ss_quota/{qid} {
       allow read: if ssUser() && qid.matches(ssMe() + '_.*');
       allow get: if ssUser() && qid.matches(ssMe() + '_.*');

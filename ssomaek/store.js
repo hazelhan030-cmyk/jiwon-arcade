@@ -92,6 +92,16 @@
         tx.set(r, { day, c, bonus: (o ? o.bonus : 0) + 3, n: o ? o.n : 0, last: o ? o.last : '' });
       });
     },
+    watchStats(cb) {
+      return fs.collection('ss_stats').onSnapshot(s => cb(s.docs.map(d => ({ id: d.id, ...d.data() }))), e => console.warn(e));
+    },
+    async bumpStat(me, name, kind) {   // 랭킹용 기록. 실패해도 응원 자체엔 영향 없음
+      try {
+        await fs.collection('ss_stats').doc(me).set({
+          name, heart: firebase.firestore.FieldValue.increment(kind === 'heart' ? 1 : 0),
+          whip: firebase.firestore.FieldValue.increment(kind === 'whip' ? 1 : 0) }, { merge: true });
+      } catch (e) { console.warn(e); }
+    },
     addComment(target, me, name, text) {
       return trees().doc(target).collection('comments').add({ by: me, name, text, at: TS() });
     },

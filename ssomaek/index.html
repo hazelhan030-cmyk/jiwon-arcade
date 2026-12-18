@@ -69,6 +69,11 @@ form.ask label{font-size:27px;word-break:keep-all}
 @keyframes fromR{from{opacity:0;translate:70px 0}}
 @keyframes fromL{from{opacity:0;translate:-70px 0}}
 .nav{display:flex;justify-content:center;align-items:center;gap:14px;padding:8px 0 2px}
+.rank{list-style:none;padding:0 18px;display:flex;flex-direction:column;gap:8px;font-size:23px}
+.rank li{display:flex;gap:10px;align-items:center;padding:6px 14px;--fill:#fffdf6}
+.rank li.me{--fill:#fff1b8}
+.rank .n{width:2em;text-align:center}.rank .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rank .v{font-weight:700}
+.rtitle{text-align:center;font-size:27px;font-weight:700;padding:18px 0 8px}
 .roots{position:relative;margin-top:-6%;padding:64px 18px calc(50px + env(safe-area-inset-bottom));color:#f3e4d2;min-height:300px;isolation:isolate}
 .roots::before{content:"";position:absolute;inset:0;z-index:-2;background:#4a3128;border-radius:48% 52% 0 0/34px 42px 0 0;filter:url(#wobble)}
 .roots::after{content:"";position:absolute;inset:30px 0 0;z-index:-1;opacity:.22;background:repeating-linear-gradient(-38deg,transparent 0 7px,#1d100c 7px 10px,transparent 10px 19px,#8a5a43 19px 21px)}
@@ -156,8 +161,16 @@ dialog::backdrop{background:#3a2a2066}
   <div class="top"><span></span><button class="link" id="logout">로그아웃</button></div>
   <div class="title">🌲 쏘맥마을 다짐나무 🌲</div>
   <p class="hint">나무를 누르면 구경하고 응원할 수 있어요</p>
-  <div class="row" style="padding-top:14px"><button class="btn box surf" style="--fill:#cfeaf7">🌊 나무타기</button></div>
+  <div class="row" style="padding-top:14px"><button class="btn box surf" style="--fill:#cfeaf7">🌊 나무타기</button><button class="btn box" id="toRank" style="--fill:#ffe9a8;margin-left:10px">🏆 랭킹</button></div>
   <div id="forest"></div>
+</section>
+
+<section class="screen" id="s-rank">
+  <div class="top"><button class="btn plain sm box" id="rankBack">← 숲으로</button></div>
+  <div class="title">🏆 응원 랭킹</div>
+  <p class="hint">지금까지 내가 날린 하트와 채찍 총합이에요</p>
+  <div class="rtitle">💗 하트왕</div><ol class="rank" id="rankHeart"></ol>
+  <div class="rtitle">➰ 채찍왕</div><ol class="rank" id="rankWhip" style="padding-bottom:40px"></ol>
 </section>
 
 <section class="screen" id="s-tree">
@@ -248,6 +261,7 @@ const LIMIT = { heart: '오늘 이 사람에게 줄 수 있는 하트 20개를 �
 
 let me = null, name = '', isNew = false, busy = false, trees = null, treeId = null, wishes = [], comments = [];
 let unTrees = null, unWishes = null, unComments = null, miniSubs = {}, miniData = {};
+let stats = [], unStats = null;
 let worm = null, unWorm = null, wormT = null;
 let editing = null, viewing = null, pickIcon = null, justSignedUp = false;
 
@@ -302,13 +316,14 @@ $('#toForest').onclick = () => { closeTree(); show('forest'); renderForest(); };
 function enter(id) {
   if (me === id) return;
   me = id;
+  unStats = Store.watchStats(l => { stats = l; renderRank(); });
   unTrees = Store.watchTrees(list => { trees = list; renderForest(); renderTree(); }, oops);
   if (justSignedUp) { $('#wName').textContent = name; show('welcome'); }
   else show('forest');
 }
 function leave() {
   me = null; justSignedUp = false; trees = null; closeTree();
-  unTrees?.(); unTrees = null;
+  unTrees?.(); unTrees = null; unStats?.(); unStats = null; stats = [];
   Object.values(miniSubs).forEach(f => f()); miniSubs = {}; miniData = {};
   $('#name').value = ''; show('intro');
 }
@@ -358,6 +373,26 @@ function renderNav() {
   $('#nav').style.display = l.length < 2 || i < 0 ? 'none' : '';
   $('#navPos').textContent = `${i + 1} / ${l.length}`;
 }
+
+function renderRank() {
+  for (const [el, k] of [[$('#rankHeart'), 'heart'], [$('#rankWhip'), 'whip']]) {
+    el.textContent = '';
+    const l = stats.filter(s => s[k] > 0).sort((a, b) => b[k] - a[k] || a.name.localeCompare(b.name, 'ko'));
+    if (!l.length) { el.innerHTML = '<li class="none">아직 아무도 없어요</li>'; continue; }
+    let rk = 0, prev = null;
+    l.forEach((s, i) => {
+      if (s[k] !== prev) { rk = i + 1; prev = s[k]; }
+      const li = document.createElement('li'); li.className = 'box' + (s.id === me ? ' me' : '');
+      li.innerHTML = '<span class="n"></span><span class="nm"></span><span class="v"></span>';
+      li.children[0].textContent = rk === 1 ? '🥇' : rk === 2 ? '🥈' : rk === 3 ? '🥉' : rk;
+      li.children[1].textContent = s.id === me ? `${s.name} (나)` : s.name;
+      li.children[2].textContent = s[k] + (k === 'heart' ? '개' : '번');
+      el.append(li);
+    });
+  }
+}
+$('#toRank').onclick = () => { show('rank'); renderRank(); };
+$('#rankBack').onclick = () => show('forest');
 
 function renderForest() {
   if (!trees) return;
@@ -502,6 +537,7 @@ $('#vReact').onclick = e => {
   queue = queue.then(async () => {   // 연타해도 한 번씩 차례로 저장
     try {
       await Store.react(me, t, s, kind);
+      Store.bumpStat(me, nameOf(me) || name, kind);
       toast(TOAST[kind]);
       if (kind === 'whip') whipFx(s); else heartFx(b);
     } catch (x) { x.code === 'limit' ? toast(LIMIT[kind]) : oops(x); }
