@@ -332,7 +332,7 @@ function toast(msg) {
   t.textContent = msg; t.classList.add('on');
   clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 1700);
 }
-const oops = e => { console.error(e); toast('앗, 저장/불러오기에 실패했어요. 잠시 후 다시 해주세요'); };
+const oops = e => { console.error(e); toast('앗, 저장/불러오기에 실패했어요. 잠시 후 다시 해주세요' + (e && e.code ? '\n(' + e.code + ')' : '')); };
 const nameOf = id => (trees || []).find(t => t.id === id)?.name || '';
 
 $('#f-name').onsubmit = async e => {
