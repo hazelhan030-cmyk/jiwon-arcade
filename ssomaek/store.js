@@ -4,7 +4,7 @@
   const app = firebase.initializeApp(window.FIREBASE_CONFIG, 'ssomaek'); // 이름을 줘서 오락실 로그인과 안 섞임
   const auth = app.auth(), fs = app.firestore();
   const TS = () => firebase.firestore.FieldValue.serverTimestamp();
-  const INC = () => firebase.firestore.FieldValue.increment(1);
+  const INC = (n = 1) => firebase.firestore.FieldValue.increment(n);
   const trees = () => fs.collection('ss_trees');
   const today = () => Math.floor((Date.now() + 9 * 3600e3) / 86400e3); // 한국시간 기준 날짜 번호
   const bird = (me, target) => fs.collection('ss_bird').doc(me + '_' + target);
@@ -65,9 +65,12 @@
       return isNew ? ref.set({ icon, text, heart: 0, whip: 0 }) : ref.update({ icon });
     },
     deleteWish(id, slot) { return trees().doc(id).collection('wishes').doc(slot).delete(); },
-    async react(me, target, slot, kind) {
+    // 한 번의 거래에는 "한 군데"에서만 차감합니다 (오늘 기본 횟수 → 지렁이/새 보너스 → 공용 지갑 순서).
+    // k개를 누르면 가능한 만큼 가져오고, 가져온 개수를 돌려줍니다.
+    async react(me, target, slot, kind, k = 1) {
       const q = fs.collection('ss_quota').doc(me + '_' + target);
       const w = trees().doc(target).collection('wishes').doc(slot);
+      let took = 0;
       await fs.runTransaction(async tx => {
         const s = await tx.get(q), day = today();
         let d = s.exists && s.data().day === day ? { ...s.data() } : { day, heart: 0, whip: 0 };
@@ -75,18 +78,31 @@
           const wr = kind === 'whip' ? worm(me, target) : bird(me, target), f = kind === 'whip' ? 'bonus' : 'hb';
           const ws = await tx.get(wr).catch(() => null);
           if (ws && ws.exists && ws.data()[f] >= 1) {
-            tx.update(wr, { [f]: ws.data()[f] - 1, n: ws.data().n + 1, last: slot });
+            took = Math.min(k, ws.data()[f]);
+            tx.update(wr, { [f]: ws.data()[f] - took, n: ws.data().n + took, last: slot });
           } else {
             const mr = mineRef(me), mss = await tx.get(mr).catch(() => null), m = mss && mss.exists ? mss.data() : null;
             if (!m || m[kind] < 1) fail('limit');
-            tx.update(mr, { [kind]: m[kind] - 1, n: m.n + 1, last: slot, act: 'spend' });
+            took = Math.min(k, m[kind]);
+            tx.update(mr, { [kind]: m[kind] - took, n: m.n + took, last: slot, act: 'spend' });
           }
         } else {
-          d[kind]++; d.last = slot; d.n = (s.exists ? s.data().n : 0) + 1;
+          took = Math.min(k, 20 - d[kind]);
+          d[kind] += took; d.last = slot; d.n = (s.exists ? s.data().n : 0) + took;
           tx.set(q, d);
         }
-        tx.update(w, { [kind]: INC() });
+        tx.update(w, { [kind]: INC(took) });
       });
+      return took;
+    },
+    // k개(최대 10)를 한꺼번에: 한 군데가 모자라면 다음 군데에서 이어서 가져옵니다.
+    async reactN(me, target, slot, kind, k) {
+      let total = 0;
+      while (total < k) {
+        try { total += await this.react(me, target, slot, kind, k - total); }
+        catch (e) { if (e.code === 'limit' && total > 0) break; throw e; }
+      }
+      return total;
     },
     watchWorm(me, target, cb) {   // 읽기 실패(규칙 게시 전)면 지렁이가 안 나옴
       return worm(me, target).onSnapshot(s => {
@@ -115,11 +131,11 @@
     watchStats(cb) {
       return fs.collection('ss_stats').onSnapshot(s => cb(s.docs.map(d => ({ id: d.id, ...d.data() }))), e => console.warn(e));
     },
-    async bumpStat(me, name, kind) {   // 랭킹용 기록. 실패해도 응원 자체엔 영향 없음
+    async bumpStat(me, name, kind, k = 1) {   // 랭킹용 기록. 실패해도 응원 자체엔 영향 없음
       try {
         await fs.collection('ss_stats').doc(me).set({
-          name, heart: firebase.firestore.FieldValue.increment(kind === 'heart' ? 1 : 0),
-          whip: firebase.firestore.FieldValue.increment(kind === 'whip' ? 1 : 0) }, { merge: true });
+          name, heart: firebase.firestore.FieldValue.increment(kind === 'heart' ? k : 0),
+          whip: firebase.firestore.FieldValue.increment(kind === 'whip' ? k : 0) }, { merge: true });
       } catch (e) { console.warn(e); }
     },
     // ── 💎 채광장 ──
