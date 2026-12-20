@@ -26,23 +26,23 @@
       <path d="M62 34L88 12" stroke="#8d6e63" stroke-width="5" fill="none"/><path d="M80 4c8-4 18 2 14 12-6 6-16 4-17-4z" fill="#e57373"/><path d="M88 16l-2 6" stroke-width="3" fill="none"/>`),
   };
   const SHOPS = ['국밥집', '김밥집', '분식집', '붕어빵집', '타코야키집'];
-  const MS6 = 360000, DAY3 = 3 * 864e5;
+  const MS6 = 360000, DAY3 = 2 * 864e5, STEP = 200;   // DAY3: 아이돌 계약기간(이름은 예전 그대로, 지금은 2일)
   const GUIDE = `💎 보석 채광장에 오신 걸 환영해요!
 
 🍪 쿠키노동자
-· 내가 보낸 하트 100개마다 1마리가 태어나요 (최대 10마리)
+· 내가 보낸 하트 200개마다 1마리가 태어나요 (최대 10마리)
 · 1시간에 채찍 10개를 만들고, 100개까지 모아둬요. '수확'을 눌러야 지갑에 들어와요
 · 쿠키를 눌러 구박하면 바로 채찍 3개! 대신 누를수록 금이 가서 부서질 수 있어요 (한 번 쌓인 금은 사라지지 않아요)
 
 🎤 쿠키아이돌
-· 내가 보낸 채찍 100개마다 1마리가 태어나요
+· 내가 보낸 채찍 200개마다 1마리가 태어나요
 · 1시간에 하트 10개를 만들고, 100개까지 모아둬요
-· 계약은 3일뿐! 끝나면 75%는 다른 사람 채광장으로 이적하고, 25%는 은퇴해요. 다른 사람의 아이돌이 내게 올 수도 있어요
+· 계약은 2일뿐! 끝나면 65%는 다른 사람 채광장으로 이적하고, 35%는 은퇴해요. 다른 사람의 아이돌이 내게 올 수도 있어요
 
 👛 공용 지갑
 · 쿠키가 만든 하트와 채찍은 어느 나무에서나 쓸 수 있어요
 · 그날 기본 20개를 다 쓴 뒤에 (채찍은 지렁이 보너스 다음에) 지갑에서 나가요
-· 지갑으로 보낸 응원도 '내가 보낸 100개'에 포함돼요`;
+· 지갑으로 보낸 응원도 '내가 보낸 개수'에 포함돼요`;
 
   let mine = null, cookies = null, un = [], claiming = false, processed = false, timer = null, busy = false, seen = new Set(), failedOnce = false;
 
@@ -95,8 +95,8 @@
     try {
       for (let guard = 0; guard < 50; guard++) {
         const st = myStat();
-        if (Math.floor(st.heart / 100) > mine.wDone && mine.wLive < 10) await claimFlow('worker');
-        else if (Math.floor(st.whip / 100) > mine.iDone) await claimFlow('idol');
+        if (Math.floor(st.heart / STEP) > mine.wDone && mine.wLive < 10) await claimFlow('worker');
+        else if (Math.floor(st.whip / STEP) > mine.iDone) await claimFlow('idol');
         else break;
       }
     } catch (e) { /* 실패하면 다음 기회에 다시 */ }
@@ -110,7 +110,7 @@
     processed = true;
     for (const c of cookies.filter(c => c.kind === 'idol' && Date.now() >= c.term + DAY3)) {
       try {
-        if (Math.random() < .25) {
+        if (Math.random() < .35) {
           await Store.retire(c.id);
           await popup({ img: IMG.leave, ok: '그동안 고마웠어요', text: `${c.name}은(는) 은퇴후\n[${SHOPS[Math.floor(Math.random() * SHOPS.length)]}]을(를) 차리기로 결심했습니다.\n그동안 감사했습니다.` });
         } else {
@@ -127,7 +127,7 @@
   function onInbox(list) {
     for (const m of list) {
       if (seen.has(m.id)) continue; seen.add(m.id);
-      popup({ img: IMG.idol, ok: '잘 부탁드려요!', cls: 'resume', text: `📄 이력서\n\n쿠키아이돌 [${m.name}]\n이전 소속: [${m.from}]\n\n[${m.name}]이(가) [${m.from}]로부터 이적하였습니다.\n앞으로 잘부탁드립니다!\n3일동안 전속계약을 체결합니다.` })
+      popup({ img: IMG.idol, ok: '잘 부탁드려요!', cls: 'resume', text: `📄 이력서\n\n쿠키아이돌 [${m.name}]\n이전 소속: [${m.from}]\n\n[${m.name}]이(가) [${m.from}]로부터 이적하였습니다.\n앞으로 잘부탁드립니다!\n2일동안 전속계약을 체결합니다.` })
         .then(() => Store.delInbox(me, m.id)).catch(console.warn);
     }
   }
@@ -149,12 +149,12 @@
     if (!mine || !cookies) return;
     $('#wH').textContent = mine.heart; $('#wW').textContent = mine.whip;
     const st = myStat(), ws = cookies.filter(c => c.kind === 'worker'), is = cookies.filter(c => c.kind === 'idol');
-    const full = mine.wLive >= 10 && Math.floor(st.heart / 100) > mine.wDone;
-    $('#prog').textContent = `다음 쿠키노동자까지 하트 ${st.heart % 100}/100\n다음 쿠키아이돌까지 채찍 ${st.whip % 100}/100` + (full ? '\n(노동자 자리가 가득 차서 기다리는 중이에요)' : '');
+    const full = mine.wLive >= 10 && Math.floor(st.heart / STEP) > mine.wDone;
+    $('#prog').textContent = `다음 쿠키노동자까지 하트 ${st.heart % STEP}/${STEP}\n다음 쿠키아이돌까지 채찍 ${st.whip % STEP}/${STEP}` + (full ? '\n(노동자 자리가 가득 차서 기다리는 중이에요)' : '');
     $('#wCount').textContent = `(${ws.length}/10)`;
     $('#workers').replaceChildren(...ws.map(card)); $('#idols').replaceChildren(...is.map(card));
-    $('#workers').dataset.empty = ws.length ? '' : '아직 없어요. 하트를 100개 보내보세요!';
-    $('#idols').dataset.empty = is.length ? '' : '아직 없어요. 채찍을 100개 보내보세요!';
+    $('#workers').dataset.empty = ws.length ? '' : '아직 없어요. 하트를 200개 보내보세요!';
+    $('#idols').dataset.empty = is.length ? '' : '아직 없어요. 채찍을 200개 보내보세요!';
     const tw = ws.reduce((s, c) => s + avail(c), 0), th = is.reduce((s, c) => s + avail(c), 0);
     $('#collectAll').disabled = !(tw + th);
     $('#collectAll').textContent = tw + th ? `⛏ 전부 수확 (채찍 ${tw} · 하트 ${th})` : '⛏ 수확할 게 아직 없어요';

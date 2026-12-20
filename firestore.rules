@@ -187,9 +187,9 @@ service cloud.firestore {
                && a.heart == b.heart && a.whip == b.whip && a.n == b.n;
       }
       function sent(k) { return get(/databases/$(database)/documents/ss_stats/$(id)).data[k]; }
-      // 쿠키가 지금 수확할 수 있는 최대량 (1시간에 10개, 최대 100개, 아이돌은 3일까지만, 시계 오차 +2)
+      // 쿠키가 지금 수확할 수 있는 최대량 (1시간에 10개, 최대 100개, 아이돌은 2일까지만, 시계 오차 +2)
       function amt(c) {
-        let end = c.kind == 'idol' ? c.term.toMillis() + 259200000 : request.time.toMillis();
+        let end = c.kind == 'idol' ? c.term.toMillis() + 172800000 : request.time.toMillis();
         let now = request.time.toMillis() < end ? request.time.toMillis() : end;
         let e = now - c.last.toMillis();
         let m = e < 0 ? 0 : int(e / 360000) + 2;
@@ -205,10 +205,10 @@ service cloud.firestore {
             (a.act == 'guide' && a.guide == true && same(b, a))
             || (a.act == 'claimW' && a.wDone == b.wDone + 1 && a.wLive == b.wLive + 1
                 && a.iDone == b.iDone && a.heart == b.heart && a.whip == b.whip && a.n == b.n
-                && math.floor(sent('heart') / 100) >= a.wDone)
+                && math.floor(sent('heart') / 200) >= a.wDone)
             || (a.act == 'claimI' && a.iDone == b.iDone + 1
                 && a.wDone == b.wDone && a.wLive == b.wLive && a.heart == b.heart && a.whip == b.whip && a.n == b.n
-                && math.floor(sent('whip') / 100) >= a.iDone)
+                && math.floor(sent('whip') / 200) >= a.iDone)
             || (a.act == 'spend' && a.n >= b.n + 1 && a.n <= b.n + 10
                 && a.wDone == b.wDone && a.iDone == b.iDone && a.wLive == b.wLive
                 && ((a.heart == b.heart - (a.n - b.n) && a.whip == b.whip) || (a.whip == b.whip - (a.n - b.n) && a.heart == b.heart)))
@@ -241,7 +241,7 @@ service cloud.firestore {
     // 쿠키 (노동자·아이돌). 읽기는 주인만
     match /ss_cookies/{cid} {
       function mp() { return /databases/$(database)/documents/ss_mine/$(ssMe()); }
-      function expired() { return resource.data.term.toMillis() + 259200000 <= request.time.toMillis(); }
+      function expired() { return resource.data.term.toMillis() + 172800000 <= request.time.toMillis(); }
       allow read: if ssUser() && resource.data.owner == ssMe();
       allow create: if ssUser()
         && request.resource.data.keys().hasOnly(['owner', 'kind', 'name', 'from', 'born', 'last', 'term', 'clicks'])
@@ -262,7 +262,7 @@ service cloud.firestore {
         || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['clicks'])
           && resource.data.kind == 'worker' && request.resource.data.clicks == resource.data.clicks + 1
           && getAfter(mp()).data.act == 'bully' && getAfter(mp()).data.cid == cid)
-        // 이적 (아이돌 계약 3일 만료 후)
+        // 이적 (아이돌 계약 2일 만료 후)
         || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['owner', 'from', 'term', 'last'])
           && resource.data.kind == 'idol' && expired()
           && request.resource.data.owner != ssMe()
