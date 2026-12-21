@@ -25,7 +25,7 @@
       <g transform="translate(10 12) scale(.8)"><path d="${G}" fill="#c9854f"/><path d="M41 22v2M59 22v2" stroke-width="5"/><path d="M42 32q8 8 16 0" fill="none"/></g>
       <path d="M62 34L88 12" stroke="#8d6e63" stroke-width="5" fill="none"/><path d="M80 4c8-4 18 2 14 12-6 6-16 4-17-4z" fill="#e57373"/><path d="M88 16l-2 6" stroke-width="3" fill="none"/>`),
   };
-  const SHOPS = ['국밥집', '김밥집', '분식집', '붕어빵집', '타코야키집'];
+  const SHOPS = ['국밥집', '김밥집', '분식집', '붕어빵집', '타코야키집', '카페', '빵집', '유튜버', '치킨집', '고기집', '빙수집', '뽑기방'];
   const MS6 = 360000, DAY3 = 2 * 864e5, STEP = 200;   // DAY3: 아이돌 계약기간(이름은 예전 그대로, 지금은 2일)
   const GUIDE = `💎 보석 채광장에 오신 걸 환영해요!
 
@@ -112,7 +112,7 @@
       try {
         if (Math.random() < .35) {
           await Store.retire(c.id);
-          await popup({ img: IMG.leave, ok: '그동안 고마웠어요', text: `${c.name}은(는) 은퇴후\n[${SHOPS[Math.floor(Math.random() * SHOPS.length)]}]을(를) 차리기로 결심했습니다.\n그동안 감사했습니다.` });
+          await popup({ img: IMG.leave, ok: '그동안 고마웠어요', text: (j => j === '유튜버' ? `${c.name}은(는) 은퇴후\n[유튜버]가 되기로 결심했습니다.\n구독과 좋아요는 알아서...\n그동안 감사했습니다.` : `${c.name}은(는) 은퇴후\n[${j}]을(를) 차리기로 결심했습니다.\n그동안 감사했습니다.`)(SHOPS[Math.floor(Math.random() * SHOPS.length)]) });
         } else {
           const others = trees.filter(t => t.id !== me);
           if (!others.length) { await Store.renew(c.id); continue; }
