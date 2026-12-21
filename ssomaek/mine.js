@@ -52,9 +52,9 @@
 👛 공용 지갑
 · 쿠키가 만든 하트와 채찍은 어느 나무에서나 쓸 수 있어요
 · 그날 기본 20개를 다 쓴 뒤에 (채찍은 지렁이 보너스 다음에) 지갑에서 나가요
-· 지갑으로 보낸 응원도 '내가 보낸 개수'에 포함돼요`;
+· 공용 지갑은 하트·채찍 각각 2027개까지만 담겨요. 넘치면 버려져요!\n· 지갑으로 보낸 응원도 '내가 보낸 개수'에 포함돼요`;
 
-  let mine = null, cookies = null, un = [], claiming = false, processed = false, timer = null, busy = false, seen = new Set(), failedOnce = false;
+  let mine = null, cookies = null, un = [], claiming = false, processed = false, timer = null, busy = false, trimming = false, seen = new Set(), failedOnce = false;
 
   // 구박 폭발 확률: k번째 구박에서 k×d. 10번 안에 부서질 확률이 60%가 되도록 d를 계산
   const D = (() => { let lo = 0, hi = .1; for (let i = 0; i < 60; i++) { const m = (lo + hi) / 2; let s = 1; for (let k = 1; k <= 10; k++) s *= 1 - m * k; s > .4 ? lo = m : hi = m; } return lo; })();
@@ -170,13 +170,15 @@
     $('#collectAll').textContent = tw + th ? `⛏ 전부 수확 (채찍 ${tw} · 하트 ${th})` : '⛏ 수확할 게 아직 없어요';
   }
   async function collectAll() {
-    if (busy) return; busy = true; let w = 0, h = 0;
+    if (busy) return; busy = true; let w = 0, h = 0, lost = 0;
+    const CAP = Store.CAP; let curW = Math.min(CAP, mine.whip), curH = Math.min(CAP, mine.heart);   // 상한을 넘는 만큼은 버려짐
     try {
       for (const c of cookies.filter(c => avail(c) > 0)) {
         const a = avail(c); await Store.collect(me, c, a);
-        c.kind === 'worker' ? w += a : h += a;
+        if (c.kind === 'worker') { const g = Math.min(a, CAP - curW); curW += g; w += g; lost += a - g; }
+        else { const g = Math.min(a, CAP - curH); curH += g; h += g; lost += a - g; }
       }
-      toast(`💎 수확 완료! 채찍 ${w}개 · 하트 ${h}개`);
+      toast(`💎 수확 완료! 채찍 ${w}개 · 하트 ${h}개` + (lost ? `\n(지갑이 가득 차서 ${lost}개는 버려졌어요)` : ''));
     } catch (e) { oops(e); }
     busy = false;
   }
@@ -187,7 +189,7 @@
     try {
       await Store.bully(me, c, broke);
       const el = document.querySelector(`.ck[data-id="${id}"]`); if (el) { el.classList.remove('ouch'); void el.offsetWidth; el.classList.add('ouch'); }
-      toast('채찍 +3 구박 성공!');
+      toast(mine && mine.whip >= Store.CAP ? '구박 성공! (지갑이 가득 차서 채찍은 버려졌어요)' : '채찍 +3 구박 성공!');
       if (broke) popup({ img: IMG.broken, ok: '흑흑…', text: `무수한 구박으로 인해\n${c.name}가 부서졌습니다` });
     } catch (e) { oops(e); }
     busy = false;
@@ -196,7 +198,13 @@
   function start() {
     stop();
     Store.ensureMine(me).then(() => {
-      un.push(Store.watchMine(me, m => { mine = m; renderMine(); check(); }));
+      un.push(Store.watchMine(me, m => {
+        mine = m; renderMine(); check();
+        if ((m.heart > Store.CAP || m.whip > Store.CAP) && !trimming) {   // 상한 넘친 재화는 버림
+          trimming = true;
+          Store.trim(me).then(done => { if (done) toast(`💎 지갑 상한(${Store.CAP}개)을 넘은 재화는 버려졌어요`); }).catch(console.warn).finally(() => { trimming = false; });
+        }
+      }));
       un.push(Store.watchCookies(me, l => { cookies = l; renderMine(); check(); }));
       un.push(Store.watchInbox(me, onInbox));
     }).catch(e => { console.warn(e); });

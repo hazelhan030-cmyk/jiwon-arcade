@@ -4,6 +4,7 @@
   const app = firebase.initializeApp(window.FIREBASE_CONFIG, 'ssomaek'); // 이름을 줘서 오락실 로그인과 안 섞임
   const auth = app.auth(), fs = app.firestore();
   const TS = () => firebase.firestore.FieldValue.serverTimestamp();
+  const CAP = 2027;   // 공용 지갑 상한 (하트·채찍 각각)
   const INC = (n = 1) => firebase.firestore.FieldValue.increment(n);
   const trees = () => fs.collection('ss_trees');
   const today = () => Math.floor((Date.now() + 9 * 3600e3) / 86400e3); // 한국시간 기준 날짜 번호
@@ -166,15 +167,24 @@
       const key = c.kind === 'worker' ? 'whip' : 'heart';
       return fs.runTransaction(async tx => {
         const mr = mineRef(me), m = (await tx.get(mr)).data();
-        tx.update(mr, { [key]: m[key] + amount, cid: c.id, act: 'collect' });
+        tx.update(mr, { [key]: Math.min(CAP, m[key] + amount), cid: c.id, act: 'collect' });
         tx.update(cookieRef(c.id), { last: TS() });
       });
     },
     bully(me, c, broke) {
       return fs.runTransaction(async tx => {
         const mr = mineRef(me), cr = cookieRef(c.id), [m, k] = [(await tx.get(mr)).data(), (await tx.get(cr)).data()];
-        if (broke) { tx.update(mr, { whip: m.whip + 3, wLive: m.wLive - 1, cid: c.id, act: 'bullydie' }); tx.delete(cr); }
-        else { tx.update(mr, { whip: m.whip + 3, cid: c.id, act: 'bully' }); tx.update(cr, { clicks: k.clicks + 1 }); }
+        if (broke) { tx.update(mr, { whip: Math.min(CAP, m.whip + 3), wLive: m.wLive - 1, cid: c.id, act: 'bullydie' }); tx.delete(cr); }
+        else { tx.update(mr, { whip: Math.min(CAP, m.whip + 3), cid: c.id, act: 'bully' }); tx.update(cr, { clicks: k.clicks + 1 }); }
+      });
+    },
+    CAP,
+    trim(me) {   // 지갑이 상한을 넘었으면 넘친 만큼 버림
+      return fs.runTransaction(async tx => {
+        const mr = mineRef(me), m = (await tx.get(mr)).data();
+        if (m.heart <= CAP && m.whip <= CAP) return false;
+        tx.update(mr, { heart: Math.min(CAP, m.heart), whip: Math.min(CAP, m.whip), act: 'trim' });
+        return true;
       });
     },
     retire(cid) { return cookieRef(cid).delete(); },

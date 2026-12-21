@@ -212,19 +212,22 @@ service cloud.firestore {
             || (a.act == 'spend' && a.n >= b.n + 1 && a.n <= b.n + 10
                 && a.wDone == b.wDone && a.iDone == b.iDone && a.wLive == b.wLive
                 && ((a.heart == b.heart - (a.n - b.n) && a.whip == b.whip) || (a.whip == b.whip - (a.n - b.n) && a.heart == b.heart)))
+            || (a.act == 'trim' && a.wDone == b.wDone && a.iDone == b.iDone && a.wLive == b.wLive && a.n == b.n
+                && (b.heart > 2027 || b.whip > 2027)
+                && a.heart == (b.heart > 2027 ? 2027 : b.heart) && a.whip == (b.whip > 2027 ? 2027 : b.whip))
             || (a.act == 'collect' && a.wDone == b.wDone && a.iDone == b.iDone && a.wLive == b.wLive && a.n == b.n
                 && get(cp(a.cid)).data.owner == id
                 && getAfter(cp(a.cid)).data.last == request.time
                 && ((get(cp(a.cid)).data.kind == 'worker' && a.heart == b.heart
-                     && a.whip >= b.whip && a.whip - b.whip <= amt(get(cp(a.cid)).data))
+                     && a.whip >= b.whip && a.whip - b.whip <= amt(get(cp(a.cid)).data) && a.whip <= 2027)
                     || (get(cp(a.cid)).data.kind == 'idol' && a.whip == b.whip
-                     && a.heart >= b.heart && a.heart - b.heart <= amt(get(cp(a.cid)).data))))
+                     && a.heart >= b.heart && a.heart - b.heart <= amt(get(cp(a.cid)).data) && a.heart <= 2027)))
             || (a.act == 'bully' && a.wDone == b.wDone && a.iDone == b.iDone && a.wLive == b.wLive && a.n == b.n
-                && a.heart == b.heart && a.whip == b.whip + 3
+                && a.heart == b.heart && a.whip == (b.whip + 3 > 2027 ? 2027 : b.whip + 3)
                 && get(cp(a.cid)).data.owner == id && get(cp(a.cid)).data.kind == 'worker'
                 && getAfter(cp(a.cid)).data.clicks == get(cp(a.cid)).data.clicks + 1)
             || (a.act == 'bullydie' && a.wDone == b.wDone && a.iDone == b.iDone && a.wLive == b.wLive - 1 && a.n == b.n
-                && a.heart == b.heart && a.whip == b.whip + 3
+                && a.heart == b.heart && a.whip == (b.whip + 3 > 2027 ? 2027 : b.whip + 3)
                 && get(cp(a.cid)).data.owner == id && get(cp(a.cid)).data.kind == 'worker'
                 && !existsAfter(cp(a.cid)))
           );
