@@ -173,6 +173,7 @@
     if (busy) return; busy = true; let w = 0, h = 0, lost = 0;
     const CAP = Store.CAP; let curW = Math.min(CAP, mine.whip), curH = Math.min(CAP, mine.heart);   // 상한을 넘는 만큼은 버려짐
     try {
+      if (mine.whip > CAP || mine.heart > CAP) { await Store.trim(me); curW = Math.min(CAP, mine.whip); curH = Math.min(CAP, mine.heart); }   // 넘친 재화를 먼저 정리
       for (const c of cookies.filter(c => avail(c) > 0)) {
         const a = avail(c); await Store.collect(me, c, a);
         if (c.kind === 'worker') { const g = Math.min(a, CAP - curW); curW += g; w += g; lost += a - g; }
