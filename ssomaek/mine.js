@@ -137,7 +137,7 @@
   function onInbox(list) {
     for (const m of list) {
       if (seen.has(m.id)) continue; seen.add(m.id);
-      popup({ img: IMG.idol, ok: '잘 부탁드려요!', cls: 'resume', text: `📄 이력서\n\n쿠키아이돌 [${m.name}]\n이전 소속: [${m.from}]\n\n[${m.name}]이(가) [${m.from}]로부터 이적하였습니다.\n앞으로 잘부탁드립니다!\n2일동안 전속계약을 체결합니다.` })
+      popup({ img: IMG.idol, ok: '잘 부탁드려요!', cls: 'resume', text: `📄 이력서\n쿠키아이돌 [${m.name}]\n이전 소속: [${m.from}]\n\n[${m.name}]이(가) [${m.from}]로부터\n이적하였습니다. 앞으로 잘부탁드립니다!\n2일동안 전속계약을 체결합니다.` })
         .then(() => Store.delInbox(me, m.id)).catch(console.warn);
     }
   }
