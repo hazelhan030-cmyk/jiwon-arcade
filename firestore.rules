@@ -54,7 +54,7 @@ service cloud.firestore {
           let m = /databases/$(database)/documents/ss_mine/$(ssMe());
           let k = request.resource.data[kind] - resource.data[kind];
           return request.resource.data.diff(resource.data).affectedKeys().hasOnly([kind])
-                 && k >= 1 && k <= 10
+                 && k >= 1 && k <= 50
                  && exists(m)
                  && getAfter(m).data.act == 'spend'
                  && getAfter(m).data.last == slot
@@ -66,7 +66,7 @@ service cloud.firestore {
           let p = /databases/$(database)/documents/ss_bird/$(ssMe() + '_' + id);
           let k = request.resource.data.heart - resource.data.heart;
           return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['heart'])
-                 && k >= 1 && k <= 10
+                 && k >= 1 && k <= 50
                  && exists(p)
                  && getAfter(p).data.last == slot
                  && getAfter(p).data.n == get(p).data.n + k
@@ -77,7 +77,7 @@ service cloud.firestore {
           let p = /databases/$(database)/documents/ss_worm/$(ssMe() + '_' + id);
           let k = request.resource.data.whip - resource.data.whip;
           return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['whip'])
-                 && k >= 1 && k <= 10
+                 && k >= 1 && k <= 50
                  && exists(p)
                  && getAfter(p).data.last == slot
                  && getAfter(p).data.n == get(p).data.n + k
@@ -89,7 +89,7 @@ service cloud.firestore {
           let after = getAfter(q).data;
           let k = request.resource.data[kind] - resource.data[kind];
           return request.resource.data.diff(resource.data).affectedKeys().hasOnly([kind])
-                 && k >= 1 && k <= 10
+                 && k >= 1 && k <= 50
                  && after.last == slot
                  && after.n == (exists(q) ? get(q).data.n : 0) + k
                  && after[kind] == (exists(q) && get(q).data.day == after.day ? get(q).data[kind] : 0) + k;
@@ -123,7 +123,7 @@ service cloud.firestore {
            && request.resource.data.n == resource.data.n
            && request.resource.data.last == resource.data.last)
           || (resource.data.hb - request.resource.data.hb >= 1
-           && resource.data.hb - request.resource.data.hb <= 10
+           && resource.data.hb - request.resource.data.hb <= 50
            && request.resource.data.hb >= 0
            && request.resource.data.n == resource.data.n + (resource.data.hb - request.resource.data.hb))
         );
@@ -154,7 +154,7 @@ service cloud.firestore {
           || (request.resource.data.day == resource.data.day
            && request.resource.data.c == resource.data.c
            && resource.data.bonus - request.resource.data.bonus >= 1
-           && resource.data.bonus - request.resource.data.bonus <= 10
+           && resource.data.bonus - request.resource.data.bonus <= 50
            && request.resource.data.bonus >= 0
            && request.resource.data.n == resource.data.n + (resource.data.bonus - request.resource.data.bonus))
         );
@@ -168,14 +168,14 @@ service cloud.firestore {
         && request.resource.data.name == get(/databases/$(database)/documents/ss_trees/$(id)).data.name
         && request.resource.data.heart >= 0 && request.resource.data.whip >= 0
         && request.resource.data.heart + request.resource.data.whip >= 1
-        && request.resource.data.heart + request.resource.data.whip <= 10;
+        && request.resource.data.heart + request.resource.data.whip <= 50;
       allow update: if ssIs(id)
         && request.resource.data.keys().hasOnly(['name', 'heart', 'whip'])
         && request.resource.data.name == resource.data.name
         && request.resource.data.heart >= resource.data.heart
         && request.resource.data.whip >= resource.data.whip
         && request.resource.data.heart + request.resource.data.whip >= resource.data.heart + resource.data.whip + 1
-        && request.resource.data.heart + request.resource.data.whip <= resource.data.heart + resource.data.whip + 10;
+        && request.resource.data.heart + request.resource.data.whip <= resource.data.heart + resource.data.whip + 50;
     }
 
     // ── 💎 채광장 ──
@@ -213,7 +213,7 @@ service cloud.firestore {
             || (a.act == 'claimI' && a.iDone == b.iDone + 1
                 && a.wDone == b.wDone && a.wLive == b.wLive && a.heart == b.heart && a.whip == b.whip && a.n == b.n
                 && math.floor(sent('whip') / 200) >= a.iDone)
-            || (a.act == 'spend' && a.n >= b.n + 1 && a.n <= b.n + 10
+            || (a.act == 'spend' && a.n >= b.n + 1 && a.n <= b.n + 50
                 && a.wDone == b.wDone && a.iDone == b.iDone && a.wLive == b.wLive
                 && ((a.heart == b.heart - (a.n - b.n) && a.whip == b.whip) || (a.whip == b.whip - (a.n - b.n) && a.heart == b.heart)))
             || (a.act == 'trim' && a.wDone == b.wDone && a.iDone == b.iDone && a.wLive == b.wLive && a.n == b.n
