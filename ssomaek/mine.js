@@ -39,6 +39,8 @@
     '쏘맥포차 사장님': ['이 되기로 결심했습니다.', '오늘도 말아드립니다. 비율은 사장님 마음.', '첫 잔은 서비스입니다...'],
   };
   const SHOPS = ['국밥집', '김밥집', '분식집', '붕어빵집', '타코야키집', '카페', '빵집', '먹방유튜버', '브이로그유튜버', 'ASMR유튜버', '게임유튜버', '배뮌라이더', '밀가루농사', '쏘맥포차 사장님', '헬스트레이너', '공무원준비', '편의점알바', '치킨집', '고기집', '빙수집', '뽑기방'];
+  // 🔥 버닝 이벤트: 12/24 00:00 ~ 12/25 24:00 (KST) 동안 생산 속도 2배 (이 구간에 속한 시간은 2배로 계산)
+  const EV_S = 1798038000000, EV_E = 1798210800000;
   const MS6 = 360000, DAY3 = 2 * 864e5, STEP = 200;   // DAY3: 아이돌 계약기간(이름은 예전 그대로, 지금은 2일)
   const GUIDE = `💎 보석 채광장에 오신 걸 환영해요!
 
@@ -81,7 +83,10 @@
   const myStat = () => stats.find(s => s.id === me) || { heart: 0, whip: 0 };
   const avail = (c, now = Date.now()) => {
     const end = c.kind === 'idol' ? c.term + DAY3 : now;
-    return Math.max(0, Math.min(100, Math.floor((Math.min(now, end) - c.last) / MS6)));
+    const to = Math.min(now, end), e = to - c.last;
+    if (e <= 0) return 0;
+    const ov = Math.max(0, Math.min(to, EV_E) - Math.max(c.last, EV_S));   // 이벤트 시간만큼 한 번 더 셈 = 2배
+    return Math.max(0, Math.min(100, Math.floor((e + ov) / MS6)));
   };
 
   async function ensureGuide() {
@@ -164,6 +169,9 @@
     const st = myStat(), ws = cookies.filter(c => c.kind === 'worker'), is = cookies.filter(c => c.kind === 'idol');
     const full = mine.wLive >= 10 && Math.floor(st.heart / STEP) > mine.wDone;
     $('#prog').textContent = `다음 쿠키노동자까지 하트 ${st.heart % STEP}/${STEP}\n다음 쿠키아이돌까지 채찍 ${st.whip % STEP}/${STEP}` + (full ? '\n(노동자 자리가 가득 차서 기다리는 중이에요)' : '');
+    const nowT = Date.now(), bn = $('#burn');
+    bn.hidden = nowT >= EV_E;
+    bn.textContent = nowT < EV_S ? '🔥 12/24~12/25 버닝 이벤트 예정! 채광장 생산량 2배' : '🔥 버닝 이벤트 진행 중! 생산량 2배 (12/25 24시까지)';
     $('#wCount').textContent = `(${ws.length}/10)`;
     $('#workers').replaceChildren(...ws.map(card)); $('#idols').replaceChildren(...is.map(card));
     $('#workers').dataset.empty = ws.length ? '' : '아직 없어요. 하트를 200개 보내보세요!';

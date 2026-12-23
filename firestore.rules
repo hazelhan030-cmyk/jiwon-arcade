@@ -192,7 +192,11 @@ service cloud.firestore {
         let end = c.kind == 'idol' ? c.term.toMillis() + 172800000 : request.time.toMillis();
         let now = request.time.toMillis() < end ? request.time.toMillis() : end;
         let e = now - c.last.toMillis();
-        let m = e < 0 ? 0 : int(e / 360000) + 2;
+        // 🔥 버닝 이벤트(2026-12-24 00:00 ~ 12-25 24:00 KST): 그 시간대는 2배로 계산
+        let hi = now < 1798210800000 ? now : 1798210800000;
+        let lo = c.last.toMillis() > 1798038000000 ? c.last.toMillis() : 1798038000000;
+        let ov = hi > lo ? hi - lo : 0;
+        let m = e < 0 ? 0 : int((e + ov) / 360000) + 2;
         return m > 100 ? 100 : m;
       }
       function ok() {
