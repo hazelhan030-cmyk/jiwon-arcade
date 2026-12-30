@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>쏘맥마을 통계</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/gaegu@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/gaegu@5/700.css">
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:'Gaegu',cursive;background:#f6efe2;color:#3b2f26;font-size:20px}
+  main{max-width:520px;margin:0 auto;padding:18px 16px 60px}
+  h1{text-align:center;font-size:30px;margin:6px 0 4px}
+  .sub{text-align:center;opacity:.7;margin:0 0 16px;font-size:17px}
+  .card{background:#fffdf7;border:3px solid #4a3a2d;border-radius:14px 18px 12px 16px;padding:12px 14px;margin:14px 0;box-shadow:3px 4px 0 #4a3a2d33}
+  .card h2{font-size:23px;margin:0 0 8px}
+  .row{display:flex;gap:8px;align-items:baseline;padding:3px 0;border-top:1px dashed #cdbfa6}
+  .row:first-of-type{border-top:0}
+  .rk{width:30px;font-weight:700}.nm{flex:1;min-width:0;overflow-wrap:anywhere}.vl{font-weight:700;white-space:nowrap}
+  .txt{display:block;font-size:17px;opacity:.8;overflow-wrap:anywhere}
+  input,button{font:inherit;font-size:22px;border:3px solid #4a3a2d;border-radius:12px;padding:8px 12px;background:#fff}
+  form{display:flex;flex-direction:column;gap:10px}button{background:#ffd9a0;font-weight:700;cursor:pointer}
+  #msg{text-align:center;min-height:26px;font-size:18px}
+  .note{font-size:15px;opacity:.65;text-align:center}
+</style>
+</head>
+<body>
+<main>
+  <h1>📊 쏘맥마을 통계</h1>
+  <p class="sub">이름과 비밀번호 4자리로 로그인하면 보여요</p>
+  <form id="f">
+    <input id="n" placeholder="이름" autocomplete="off" maxlength="20">
+    <input id="p" placeholder="비밀번호 4자리" inputmode="numeric" maxlength="4" type="password">
+    <button>통계 보기</button>
+  </form>
+  <p id="msg"></p>
+  <div id="out"></div>
+  <p class="note">모든 나무를 한 번 훑어서 계산해요 (불러오기 횟수를 조금 써요)</p>
+</main>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="../firebase-config.js"></script>
+<script src="store.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+const once = start => new Promise((res, rej) => { let un; un = start(v => { res(v); setTimeout(() => un && un(), 0); }, rej); });
+const topN = (arr, n = 3) => arr.slice(0, n);
+
+// 통계 계산 (순수 함수: 데이터 → 결과)
+function compute({ trees, wishes, comments, stats }) {
+  const nameOf = id => (trees.find(t => t.id === id) || {}).name || (stats.find(s => s.id === id) || {}).name || '?';
+  // 1. 하트 대비 채찍 비율 (채찍/(하트+채찍), 총 10번 이상 보낸 사람만)
+  const ratio = stats.filter(s => (s.heart + s.whip) >= 10)
+    .map(s => ({ name: s.name, rate: s.whip / (s.heart + s.whip), heart: s.heart, whip: s.whip }))
+    .sort((a, b) => b.rate - a.rate || b.whip - a.whip);
+  // 2~3. 소원
+  const all = [];
+  for (const t of trees) for (const w of (wishes[t.id] || [])) all.push({ owner: t.name, text: w.text || '', heart: w.heart || 0, whip: w.whip || 0 });
+  const longest = [...all].sort((a, b) => [...b.text].length - [...a.text].length);
+  const byHeart = [...all].sort((a, b) => b.heart - a.heart);
+  const byWhip = [...all].sort((a, b) => b.whip - a.whip);
+  const bySum = [...all].sort((a, b) => (b.heart + b.whip) - (a.heart + a.whip));
+  // 4. 하트 많이 날린 사람
+  const heartSent = [...stats].sort((a, b) => b.heart - a.heart);
+  // 5. 댓글 많이 남긴 사람
+  const cnt = {};
+  for (const t of trees) for (const c of (comments[t.id] || [])) { const k = c.by || c.name; (cnt[k] ||= { name: c.name, n: 0 }).n++; }
+  const cmt = Object.values(cnt).sort((a, b) => b.n - a.n);
+  return { ratio, longest, byHeart, byWhip, bySum, heartSent, cmt, wishCount: all.length };
+}
+
+function card(title, rows) {
+  const d = document.createElement('div'); d.className = 'card';
+  const h = document.createElement('h2'); h.textContent = title; d.appendChild(h);
+  if (!rows.length) { const p = document.createElement('div'); p.textContent = '아직 기록이 없어요'; d.appendChild(p); }
+  rows.forEach((r, i) => {
+    const row = document.createElement('div'); row.className = 'row';
+    const rk = document.createElement('span'); rk.className = 'rk'; rk.textContent = ['🥇', '🥈', '🥉'][i] || (i + 1) + '.';
+    const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = r.name;
+    if (r.text) { const t = document.createElement('span'); t.className = 'txt'; t.textContent = '“' + r.text + '”'; nm.appendChild(t); }
+    const vl = document.createElement('span'); vl.className = 'vl'; vl.textContent = r.value;
+    row.append(rk, nm, vl); d.appendChild(row);
+  });
+  return d;
+}
+
+function render(r) {
+  const o = $('#out'); o.replaceChildren(
+    card('1. 하트보다 채찍을 더 많이 때린 사람 (채찍 비율)', topN(r.ratio).map(x => ({ name: x.name, value: Math.round(x.rate * 100) + '% (채찍 ' + x.whip + ' / 하트 ' + x.heart + ')' }))),
+    card('2. 가장 긴 소원을 쓴 사람', topN(r.longest).map(x => ({ name: x.owner, text: x.text, value: [...x.text].length + '자' }))),
+    card('3-1. 하트를 가장 많이 받은 소원', topN(r.byHeart).map(x => ({ name: x.owner, text: x.text, value: '💗 ' + x.heart }))),
+    card('3-2. 채찍을 가장 많이 맞은 소원', topN(r.byWhip).map(x => ({ name: x.owner, text: x.text, value: '➰ ' + x.whip }))),
+    card('3-3. 하트+채찍 합계가 가장 많은 소원', topN(r.bySum).map(x => ({ name: x.owner, text: x.text, value: (x.heart + x.whip) + ' (💗' + x.heart + ' ➰' + x.whip + ')' }))),
+    card('4. 하트를 가장 많이 날린 사람', topN(r.heartSent).map(x => ({ name: x.name, value: '💗 ' + x.heart }))),
+    card('5. 댓글을 가장 많이 남긴 사람', topN(r.cmt).map(x => ({ name: x.name, value: x.n + '개' }))),
+  );
+}
+
+async function run(name, pin) {
+  const msg = $('#msg'); msg.textContent = '로그인 중…';
+  try { await Store.login(name, pin); } catch (e) { msg.textContent = '이름이나 비밀번호가 맞지 않아요'; return; }
+  try {
+    msg.textContent = '나무를 훑는 중…';
+    const trees = await once((ok, bad) => Store.watchTrees(ok, bad));
+    const stats = await once(ok => Store.watchStats(ok));
+    const wishes = {}, comments = {};
+    await Promise.all(trees.map(async t => {
+      wishes[t.id] = await once((ok, bad) => Store.watchWishes(t.id, ok, bad));
+      comments[t.id] = await once((ok, bad) => Store.watchComments(t.id, ok, bad));
+    }));
+    render(compute({ trees, wishes, comments, stats }));
+    msg.textContent = '';
+  } catch (e) { msg.textContent = '앗, 불러오기에 실패했어요' + (e && e.code ? ' (' + e.code + ')' : ''); }
+}
+$('#f').onsubmit = e => { e.preventDefault(); run($('#n').value.trim(), $('#p').value); };
+window.__compute = compute;
+</script>
+</body>
+</html>
