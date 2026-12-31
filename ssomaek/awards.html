@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>2026년 쏘맥어워즈</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/gaegu@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/gaegu@5/700.css">
+<style>
+  *{box-sizing:border-box}
+  :root{--ink:#4a3a2d}
+  body{margin:0;font-family:'Gaegu','Comic Sans MS',cursive;color:var(--ink);font-size:21px;line-height:1.4;
+    background:radial-gradient(circle at 20% 0,#fff3c9 0,transparent 45%),radial-gradient(circle at 90% 30%,#ffd9e6 0,transparent 40%),#fbf1dd;min-height:100dvh}
+  main{position:relative;z-index:1;max-width:520px;margin:0 auto;padding:26px 16px 70px}
+  header{text-align:center;margin-bottom:10px}
+  .crown{font-size:54px;display:block;animation:bob 2.4s ease-in-out infinite}
+  h1{font-size:36px;margin:2px 0 4px;line-height:1.15}
+  .sub{opacity:.75;margin:0 0 14px;font-size:19px}
+  .award{position:relative;background:#fffdf7;border:3.5px solid var(--ink);border-radius:18px 24px 16px 22px;
+    padding:20px 16px 16px;margin:26px 0;text-align:center;box-shadow:4px 5px 0 #4a3a2d33;
+    opacity:0;transform:translateY(26px) rotate(-1deg);transition:opacity .6s ease,transform .6s ease}
+  .award:nth-of-type(even){border-radius:22px 16px 24px 18px;transform:translateY(26px) rotate(1deg)}
+  .award.in{opacity:1;transform:none}
+  .no{position:absolute;top:-17px;left:14px;background:#ffd36b;border:3px solid var(--ink);border-radius:50%;width:38px;height:38px;
+    display:grid;place-items:center;font-weight:700;font-size:22px}
+  .ic{font-size:50px;display:block;line-height:1}
+  .an{font-size:29px;font-weight:700;margin:6px 0 2px}
+  .winner{font-size:44px;font-weight:700;margin:6px 0 4px;color:#c2410c;text-shadow:2px 2px 0 #ffe29a}
+  .desc{margin:4px 0 0;font-size:19px;opacity:.85;word-break:keep-all}
+  .stat{display:inline-block;margin-top:8px;background:#fff1c2;border:2.5px dashed #b89b7d;border-radius:12px;padding:4px 12px;font-weight:700}
+  .quote{display:block;margin-top:8px;font-size:21px}
+  .pair{display:grid;gap:14px;margin-top:4px}
+  .sub-award{border:2.5px solid var(--ink);border-radius:14px 18px 12px 16px;padding:12px 10px;background:#fff8e6}
+  .sub-award .an{font-size:25px}.sub-award .winner{font-size:38px}
+  footer{text-align:center;opacity:.75;margin-top:30px;font-size:20px}
+  .confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0}
+  .confetti i{position:absolute;top:-20px;font-style:normal;animation:fall linear infinite}
+  @keyframes fall{to{transform:translateY(110vh) rotate(360deg)}}
+  @keyframes bob{50%{transform:translateY(-8px) rotate(4deg)}}
+  @media (prefers-reduced-motion:reduce){.award{transition:none;opacity:1;transform:none}.crown,.confetti i{animation:none}}
+</style>
+</head>
+<body>
+<div class="confetti" id="cf" aria-hidden="true"></div>
+<main>
+  <header>
+    <span class="crown">👑</span>
+    <h1>2026년<br>쏘맥어워즈</h1>
+    <p class="sub">쏘맥마을 다짐나무의 수상자를 발표합니다!</p>
+  </header>
+
+  <section class="award">
+    <span class="no">1</span><span class="ic">➰</span>
+    <div class="an">채찍상</div>
+    <div class="winner">설탕</div>
+    <p class="desc">하트보다 채찍 비율을 가장 높게 때린 사람</p>
+    <span class="stat">63%가 채찍...</span>
+  </section>
+
+  <section class="award">
+    <span class="no">2</span><span class="ic">📜</span>
+    <div class="an">구구절절상</div>
+    <div class="winner">문별님</div>
+    <p class="desc">가장 긴 소원을 작성한 사람</p>
+    <span class="stat">33자</span>
+  </section>
+
+  <section class="award">
+    <span class="no">3</span><span class="ic">🏅</span>
+    <div class="an">소원상</div>
+    <div class="pair">
+      <div class="sub-award">
+        <span class="ic">💗</span>
+        <div class="an">하트상</div>
+        <div class="winner">뀨</div>
+        <p class="desc">가장 하트를 많이 받은 소원을 작성한 분</p>
+        <span class="quote">“밥을 더 많이 먹을꼬야”</span>
+        <span class="stat">42,047회</span>
+      </div>
+      <div class="sub-award">
+        <span class="ic">➰</span>
+        <div class="an">채찍상</div>
+        <div class="winner">리</div>
+        <p class="desc">가장 채찍을 많이 맞은 소원을 작성한 분</p>
+        <span class="quote">“길드원을 괴롭히자”</span>
+        <span class="stat">40,612회</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="award">
+    <span class="no">4</span><span class="ic">🩷</span>
+    <div class="an">사랑의 하츄핑상</div>
+    <div class="winner">리</div>
+    <p class="desc">하트를 가장 많이 날린 사람</p>
+    <span class="stat">총 85,372회</span>
+  </section>
+
+  <section class="award">
+    <span class="no">5</span><span class="ic">💬</span>
+    <div class="an">댓글부대상</div>
+    <div class="winner">뀨</div>
+    <p class="desc">댓글을 가장 많이 남긴 사람</p>
+    <span class="stat">75개</span>
+  </section>
+
+  <footer>🍺 수상자 여러분 축하합니다! 새해에도 쏘맥 한 잔 🍻</footer>
+</main>
+<script>
+  // 스크롤하면 상장 카드가 하나씩 나타나요
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: .2 });
+  document.querySelectorAll('.award').forEach(a => io.observe(a));
+  // 꽃가루
+  const cf = document.getElementById('cf'), E = ['🎉', '✨', '🍺', '🎊', '⭐', '🍻'];
+  for (let i = 0; i < 18; i++) {
+    const s = document.createElement('i'); s.textContent = E[i % E.length];
+    s.style.cssText = `left:${Math.random() * 100}%;font-size:${16 + Math.random() * 14}px;animation-duration:${7 + Math.random() * 7}s;animation-delay:${-Math.random() * 12}s;opacity:.75`;
+    cf.appendChild(s);
+  }
+</script>
+</body>
+</html>
