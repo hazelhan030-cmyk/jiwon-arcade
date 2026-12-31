@@ -51,8 +51,8 @@ const topN = (arr, n = 3) => arr.slice(0, n);
 // 통계 계산 (순수 함수: 데이터 → 결과)
 function compute({ trees, wishes, comments, stats }) {
   const nameOf = id => (trees.find(t => t.id === id) || {}).name || (stats.find(s => s.id === id) || {}).name || '?';
-  // 1. 하트 대비 채찍 비율 (채찍/(하트+채찍), 총 10번 이상 보낸 사람만)
-  const ratio = stats.filter(s => (s.heart + s.whip) >= 10)
+  // 1. 하트 대비 채찍 비율 (채찍/(하트+채찍), 총 50번 이상 보낸 사람만)
+  const ratio = stats.filter(s => (s.heart + s.whip) >= 50)
     .map(s => ({ name: s.name, rate: s.whip / (s.heart + s.whip), heart: s.heart, whip: s.whip }))
     .sort((a, b) => b.rate - a.rate || b.whip - a.whip);
   // 2~3. 소원
@@ -88,7 +88,7 @@ function card(title, rows) {
 
 function render(r) {
   const o = $('#out'); o.replaceChildren(
-    card('1. 하트보다 채찍을 더 많이 때린 사람 (채찍 비율)', topN(r.ratio).map(x => ({ name: x.name, value: Math.round(x.rate * 100) + '% (채찍 ' + x.whip + ' / 하트 ' + x.heart + ')' }))),
+    card('1. 하트보다 채찍을 더 많이 때린 사람 (채찍 비율, 총 50번 이상)', topN(r.ratio).map(x => ({ name: x.name, value: Math.round(x.rate * 100) + '% (채찍 ' + x.whip + ' / 하트 ' + x.heart + ')' }))),
     card('2. 가장 긴 소원을 쓴 사람', topN(r.longest).map(x => ({ name: x.owner, text: x.text, value: [...x.text].length + '자' }))),
     card('3-1. 하트를 가장 많이 받은 소원', topN(r.byHeart).map(x => ({ name: x.owner, text: x.text, value: '💗 ' + x.heart }))),
     card('3-2. 채찍을 가장 많이 맞은 소원', topN(r.byWhip).map(x => ({ name: x.owner, text: x.text, value: '➰ ' + x.whip }))),
